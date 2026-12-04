@@ -860,7 +860,7 @@ export default function ContributorUploadPortal() {
                         <CheckCircle className="w-4 h-4" />
                         Visual uploaded successfully!
                       </div>
-                      <a href={`/image/${uploadSuccess}`} className="bg-emerald-600 text-white px-3 py-1.5 rounded-lg hover:bg-emerald-700 transition-colors">
+                      <a href={`/image/${uploadSuccess}?preview=1`} className="bg-emerald-600 text-white px-3 py-1.5 rounded-lg hover:bg-emerald-700 transition-colors">
                         View on site →
                       </a>
                     </div>

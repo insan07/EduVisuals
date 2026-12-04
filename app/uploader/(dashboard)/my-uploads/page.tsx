@@ -158,7 +158,7 @@ export default function MyUploadsPage() {
                     </td>
                     <td className="p-4 pr-6 text-right">
                       <div className="flex justify-end gap-2">
-                        <Link href={`/image/${visual.id}`} className="p-2 text-gray-400 hover:text-brand hover:bg-gray-100 rounded-lg transition-colors" title="View Detail">
+                        <Link href={`/image/${visual.id}?preview=1`} className="p-2 text-gray-400 hover:text-brand hover:bg-gray-100 rounded-lg transition-colors" title="View Detail">
                           <MoreVertical className="w-4 h-4" />
                         </Link>
                       </div>

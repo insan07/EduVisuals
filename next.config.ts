@@ -22,6 +22,10 @@ const nextConfig: NextConfig = {
   experimental: {
     optimizeCss: true,
   },
+  async redirects() {
+    // Next.js forwards the original query string unless the destination replaces it.
+    return [{ source: "/search", destination: "/visuals", permanent: true }];
+  },
   async headers() {
     return [
       {
@@ -30,6 +34,9 @@ const nextConfig: NextConfig = {
           { key: "X-Frame-Options", value: "DENY" },
           { key: "X-Content-Type-Options", value: "nosniff" },
           { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
+          ...(process.env.VERCEL_ENV && process.env.VERCEL_ENV !== "production"
+            ? [{ key: "X-Robots-Tag", value: "noindex, nofollow" }]
+            : []),
         ],
       },
     ];

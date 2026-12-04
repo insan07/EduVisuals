@@ -1,11 +1,8 @@
 import React from "react";
 import { Sparkles, Globe, ShieldCheck, Zap } from "lucide-react";
-import type { Metadata } from "next";
+import { pageMetadata } from "@/lib/seo";
 
-export const metadata: Metadata = {
-  title: "About Us | Learnpik",
-  description: "Learn about Learnpik's mission to transform education through high-fidelity visual assets.",
-};
+export const metadata = pageMetadata({ title: "About LearnPik", description: "Learn about LearnPik's educational visual library and its mission to help students and educators explain ideas through diagrams and illustrations.", path: "/about" });
 
 export default function AboutPage() {
   return (

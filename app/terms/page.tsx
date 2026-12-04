@@ -1,4 +1,7 @@
 import React from "react";
+import { pageMetadata } from "@/lib/seo";
+
+export const metadata = pageMetadata({ title: "Terms and Conditions", description: "Read the terms for using LearnPik, downloading educational visuals and contributing resources to the visual library.", path: "/terms" });
 
 export default function TermsPage() {
   return (

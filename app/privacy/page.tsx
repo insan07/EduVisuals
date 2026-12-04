@@ -1,4 +1,7 @@
 import React from "react";
+import { pageMetadata } from "@/lib/seo";
+
+export const metadata = pageMetadata({ title: "Privacy Policy", description: "Read how LearnPik collects, uses and protects information when you browse educational visuals, create an account or contact support.", path: "/privacy" });
 
 export default function PrivacyPage() {
   return (

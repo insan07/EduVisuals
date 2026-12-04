@@ -7,6 +7,7 @@ import CollectionModal from "@/components/CollectionModal";
 import Toast from "@/components/Toast";
 import GoogleAuthProvider from "@/components/GoogleAuthProvider";
 import { GoogleAnalytics } from '@next/third-parties/google';
+import { SITE_URL, SITE_NAME, SITE_TITLE, SITE_DESCRIPTION, pageMetadata } from "@/lib/seo";
 import "./globals.css";
 
 const jakarta = Plus_Jakarta_Sans({
@@ -16,35 +17,15 @@ const jakarta = Plus_Jakarta_Sans({
 });
 
 export const metadata: Metadata = {
-  title: "Learnpik — World's Premium AI Educational Visual Library",
-  description:
-    "World's premier AI educational image platform. Access high-quality, local curriculum-aligned diagrams, illustrations, and visual aids for science, history, geography, and more.",
-  metadataBase: new URL("https://learnpik.com"),
+  ...pageMetadata({ title: SITE_TITLE, description: SITE_DESCRIPTION, path: "/" }),
+  title: { default: `${SITE_TITLE} | ${SITE_NAME}`, template: `%s | ${SITE_NAME}` },
+  metadataBase: new URL(SITE_URL),
+  // Canonicals belong to individual pages; never make unknown routes canonical to home.
+  alternates: undefined,
+  robots: undefined,
   manifest: "/manifest.json",
-  openGraph: {
-    title: "Learnpik — World's Premium AI Educational Visual Library",
-    description:
-      "World's premier AI educational image platform. Access high-quality, local curriculum-aligned diagrams, illustrations, and visual aids for science, history, geography, and more.",
-    url: "https://learnpik.com",
-    siteName: "Learnpik",
-    images: [
-      {
-        url: "/images/og-image.png",
-        width: 1200,
-        height: 630,
-        alt: "Learnpik — World's Educational Visual Library",
-      },
-    ],
-    locale: "en_LK",
-    type: "website",
-  },
-  twitter: {
-    card: "summary_large_image",
-    title: "Learnpik — World's Premium AI Educational Visual Library",
-    description:
-      "World's premier AI educational image platform. Access high-quality, local curriculum-aligned diagrams, illustrations, and visual aids.",
-    images: ["/images/og-image.png"],
-  },
+  icons: { icon: "/logo-icon.png", apple: "/logo-icon.png" },
+  verification: { google: process.env.GOOGLE_SITE_VERIFICATION },
 };
 
 export default function RootLayout({

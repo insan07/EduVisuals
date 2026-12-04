@@ -4,6 +4,7 @@ import React, { useState, useEffect } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { supabase, isSupabaseConfigured } from "@/lib/supabase";
+import { SUBJECT_PAGES } from "@/lib/subjects";
 import {
   ArrowRight,
   Dna,
@@ -36,14 +37,13 @@ const DEFAULT_CATEGORIES: Array<{
   icon: any;
   color: string;
   badge: string;
-  fallbackCount: number;
 }> = [
-  { slug: "biology", title: "Biology & Life Sciences", icon: Dna, color: "from-emerald-600 via-teal-600 to-teal-800", badge: "Most Popular", fallbackCount: 1240 },
-  { slug: "chemistry", title: "Chemistry & Mechanisms", icon: FlaskConical, color: "from-teal-600 via-cyan-600 to-cyan-800", badge: "Trending", fallbackCount: 850 },
-  { slug: "physics", title: "Physics & Circuit Systems", icon: Atom, color: "from-blue-600 via-indigo-600 to-indigo-800", badge: "Essential", fallbackCount: 420 },
-  { slug: "astronomy", title: "Astronomy & Earth Science", icon: Globe2, color: "from-sky-500 via-blue-600 to-blue-800", badge: "Featured", fallbackCount: 315 },
-  { slug: "anatomy", title: "Medical Anatomy & Systems", icon: Microscope, color: "from-emerald-700 via-green-700 to-teal-900", badge: "High Demand", fallbackCount: 930 },
-  { slug: "math", title: "Mathematics & Geometry", icon: Layers, color: "from-teal-800 via-emerald-800 to-cyan-900", badge: "Curriculum Aligned", fallbackCount: 1500 },
+  { slug: "biology", title: "Biology & Life Sciences", icon: Dna, color: "from-emerald-600 via-teal-600 to-teal-800", badge: "Most Popular" },
+  { slug: "chemistry", title: "Chemistry & Mechanisms", icon: FlaskConical, color: "from-teal-600 via-cyan-600 to-cyan-800", badge: "Trending" },
+  { slug: "physics", title: "Physics & Circuit Systems", icon: Atom, color: "from-blue-600 via-indigo-600 to-indigo-800", badge: "Essential" },
+  { slug: "astronomy", title: "Astronomy & Earth Science", icon: Globe2, color: "from-sky-500 via-blue-600 to-blue-800", badge: "Featured" },
+  { slug: "anatomy", title: "Medical Anatomy & Systems", icon: Microscope, color: "from-emerald-700 via-green-700 to-teal-900", badge: "High Demand" },
+  { slug: "math", title: "Mathematics & Geometry", icon: Layers, color: "from-teal-800 via-emerald-800 to-cyan-900", badge: "Curriculum Aligned" },
 ];
 
 export default function PopularCollections() {
@@ -62,7 +62,7 @@ export default function PopularCollections() {
         // Fetch approved & published images with their tags
         const { data: images, error } = await supabase
           .from("images")
-          .select("id, title, download_count, storage_path, image_url, is_published, status, created_at, image_tags(*)")
+          .select("id, title, download_count, thumbnail_url, file_url, is_published, status, created_at, image_tags(*)")
           .eq("status", "approved")
           .eq("is_published", true)
           .order("download_count", { ascending: false })
@@ -78,15 +78,9 @@ export default function PopularCollections() {
 
         images.forEach((img: any) => {
           const tags = img.image_tags || [];
-          const subjectTag = tags.find((t: any) => t.tag_type === "subject")?.tag?.toLowerCase() || "general";
-          
-          let categorySlug = "biology";
-          if (subjectTag.includes("chem")) categorySlug = "chemistry";
-          else if (subjectTag.includes("phys")) categorySlug = "physics";
-          else if (subjectTag.includes("astro") || subjectTag.includes("earth") || subjectTag.includes("geo")) categorySlug = "astronomy";
-          else if (subjectTag.includes("anat") || subjectTag.includes("med") || subjectTag.includes("bio")) categorySlug = "anatomy";
-          else if (subjectTag.includes("math") || subjectTag.includes("alg") || subjectTag.includes("geom")) categorySlug = "math";
-          else categorySlug = "biology";
+          const subjectTag = tags.find((t: any) => t.tag_type === "subject")?.tag;
+          const categorySlug = SUBJECT_PAGES.find((subject) => subject.tags.includes(subjectTag))?.slug;
+          if (!categorySlug) return;
 
           if (!groupMap[categorySlug]) {
             groupMap[categorySlug] = { images: [], downloads: 0 };
@@ -106,20 +100,15 @@ export default function PopularCollections() {
           let previewUrl: string | null = null;
           if (groupData && groupData.images.length > 0) {
             const topImg = groupData.images[0];
-            if (topImg.storage_path) {
-              const { data: publicUrlData } = supabase.storage.from("visuals").getPublicUrl(topImg.storage_path);
-              previewUrl = publicUrlData.publicUrl;
-            } else if (topImg.image_url) {
-              previewUrl = topImg.image_url;
-            }
+            previewUrl = topImg.thumbnail_url || topImg.file_url || null;
           }
 
           return {
             id: def.slug,
             slug: def.slug,
             title: def.title,
-            count: uploadCount > 0 ? uploadCount : def.fallbackCount,
-            totalDownloads: totalDownloads > 0 ? totalDownloads : Math.floor(def.fallbackCount * 3.4),
+            count: uploadCount,
+            totalDownloads,
             previewUrl,
             icon: def.icon,
             color: def.color,
@@ -141,8 +130,8 @@ export default function PopularCollections() {
         id: def.slug,
         slug: def.slug,
         title: def.title,
-        count: def.fallbackCount,
-        totalDownloads: Math.floor(def.fallbackCount * 3.4),
+        count: 0,
+        totalDownloads: 0,
         previewUrl: null,
         icon: def.icon,
         color: def.color,
@@ -166,7 +155,7 @@ export default function PopularCollections() {
         <div className="mb-10 text-center lg:text-left">
           <h2 className="text-2xl md:text-3xl font-black text-brand tracking-tight">Explore Popular Collections</h2>
           <p className="text-gray-500 font-medium max-w-xl text-sm md:text-base mt-1">
-            Curated resource packs dynamically aggregated from real creator uploads & student downloads.
+            Browse educational visuals grouped by subject.
           </p>
         </div>
 
@@ -176,7 +165,7 @@ export default function PopularCollections() {
             const IconComp = col.icon;
             return (
               <Link 
-                href={`/visuals?q=${col.slug}`} 
+                href={`/category/${col.slug}`}
                 key={col.id} 
                 className="group flex flex-col w-full rounded-2xl overflow-hidden shadow-sm hover:shadow-xl transition-all duration-300 border border-gray-200/80 bg-white hover:-translate-y-1"
               >
@@ -198,7 +187,7 @@ export default function PopularCollections() {
 
                   <div className="flex justify-between items-start z-10">
                     <span className="text-[10px] font-extrabold text-white/95 bg-white/20 backdrop-blur-md px-3 py-1 rounded-full uppercase tracking-wider border border-white/25 shadow-sm">
-                      {col.count} Visuals
+                      Explore subject
                     </span>
                     <div className="w-10 h-10 rounded-xl bg-white/15 backdrop-blur-md border border-white/20 flex items-center justify-center text-white shadow-sm">
                       <IconComp className="w-5 h-5 group-hover:scale-110 transition-transform duration-300" />
@@ -217,7 +206,7 @@ export default function PopularCollections() {
                 <div className="p-4 flex items-center justify-between bg-white text-xs font-bold text-brand border-t border-gray-100">
                   <div className="flex items-center gap-1.5 text-gray-500">
                     <Download className="w-3.5 h-3.5 text-emerald-600" />
-                    <span>{col.totalDownloads.toLocaleString()} downloads</span>
+                    <span>Diagrams & study visuals</span>
                   </div>
                   <div className="flex items-center gap-1 text-emerald-600 font-extrabold group-hover:translate-x-1 transition-transform">
                     <span>Explore Pack</span>

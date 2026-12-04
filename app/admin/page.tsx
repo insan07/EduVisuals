@@ -730,7 +730,7 @@ export default function AdminDashboard() {
                       <td className="p-3">{formatDownloadCount(item.download_count || 0)}</td>
                       <td className="p-3 text-right flex justify-end gap-1.5">
                         <a
-                          href={`/image/${item.id}`} target="_blank" rel="noopener noreferrer"
+                          href={`/image/${item.id}?preview=1`} target="_blank" rel="noopener noreferrer"
                           className="p-1.5 hover:bg-[#f3f3f3] rounded-lg text-brand border border-brand-border inline-flex items-center justify-center"
                           title="View"
                         >

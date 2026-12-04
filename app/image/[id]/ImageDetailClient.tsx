@@ -40,17 +40,20 @@ import {
 import { GRADES, SUBJECTS, TYPES, SYLLABUSES, MEDIUMS } from "@/lib/constants";
 import EditVisualModal from "@/components/EditVisualModal";
 import { PremiumLoader } from "@/components/PremiumLoader";
+import type { PublishedVisual } from "@/lib/public-visuals";
+import { absoluteUrl } from "@/lib/seo";
 interface PageProps {
   id: string;
+  initialVisual?: PublishedVisual;
 }
 
-export default function ImageDetailClient({ id: currentId }: PageProps) {
+export default function ImageDetailClient({ id: currentId, initialVisual }: PageProps) {
   const authModal = useAuthModal();
   const collectionModal = useCollectionModal();
 
   // Real data state
-  const [visual, setVisual] = useState<any>(null);
-  const [isLoading, setIsLoading] = useState(true);
+  const [visual, setVisual] = useState<any>(initialVisual || null);
+  const [isLoading, setIsLoading] = useState(!initialVisual);
   const [isNotFound, setIsNotFound] = useState(false);
   const [creator, setCreator] = useState<any>(null);
   const [creatorRating, setCreatorRating] = useState<number>(0);
@@ -60,8 +63,8 @@ export default function ImageDetailClient({ id: currentId }: PageProps) {
   const [currentUser, setCurrentUser] = useState<{ id: string; role: string } | null>(null);
   
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
-  const [editTitle, setEditTitle] = useState("");
-  const [editDescription, setEditDescription] = useState("");
+  const [editTitle, setEditTitle] = useState(initialVisual?.title || "");
+  const [editDescription, setEditDescription] = useState(initialVisual?.description || "");
   const [editGrade, setEditGrade] = useState("");
   const [editSubject, setEditSubject] = useState("");
   const [editType, setEditType] = useState("");
@@ -103,7 +106,7 @@ export default function ImageDetailClient({ id: currentId }: PageProps) {
   // Fetch real data
   useEffect(() => {
     async function loadData() {
-      setIsLoading(true);
+      if (!initialVisual) setIsLoading(true);
       if (!isSupabaseConfigured()) {
         setIsNotFound(true);
         setIsLoading(false);
@@ -286,7 +289,7 @@ export default function ImageDetailClient({ id: currentId }: PageProps) {
       } catch (e) {}
     }
     loadData();
-  }, [currentId]);
+  }, [currentId, initialVisual]);
 
   const handleFollow = async () => {
     if (userState === "guest") {
@@ -678,7 +681,7 @@ export default function ImageDetailClient({ id: currentId }: PageProps) {
             </button>
             <a 
               href={`https://api.whatsapp.com/send?text=${encodeURIComponent(
-                `Check out this educational visual aid: ${visual.title} - https://learnpik.com/image/${visual.id}`
+                `Check out this educational visual aid: ${visual.title} - ${absoluteUrl(`/image/${visual.id}`)}`
               )}`}
               target="_blank" rel="noopener noreferrer"
               className="flex items-center gap-2 px-4 py-2 text-xs font-semibold text-brand hover:bg-[#f3f3f3] transition-colors w-full text-left"
@@ -687,7 +690,7 @@ export default function ImageDetailClient({ id: currentId }: PageProps) {
             </a>
             <a 
               href={`https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(
-                `https://learnpik.com/image/${visual.id}`
+                absoluteUrl(`/image/${visual.id}`)
               )}`}
               target="_blank" rel="noopener noreferrer"
               className="flex items-center gap-2 px-4 py-2 text-xs font-semibold text-brand hover:bg-[#f3f3f3] transition-colors w-full text-left"
@@ -782,7 +785,7 @@ export default function ImageDetailClient({ id: currentId }: PageProps) {
                     {currentImgUrl ? (
                       <img 
                         src={currentImgUrl} 
-                        alt={visual.title} 
+                        alt={visual.alt_text || visual.title}
                         onContextMenu={(e) => e.preventDefault()}
                         onDragStart={(e) => e.preventDefault()}
                         draggable={false} 

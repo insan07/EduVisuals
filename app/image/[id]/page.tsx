@@ -1,108 +1,61 @@
-import { Metadata, ResolvingMetadata } from "next";
-import { createClient } from "@supabase/supabase-js";
+import { notFound } from "next/navigation";
 import ImageDetailClient from "./ImageDetailClient";
+import JsonLd from "@/components/JsonLd";
+import { getPublishedVisual } from "@/lib/public-visuals";
+import { absoluteUrl, pageMetadata } from "@/lib/seo";
 
-interface Props {
+type Props = {
   params: Promise<{ id: string }>;
-}
+  searchParams: Promise<{ preview?: string | string[] }>;
+};
 
-const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL || "https://placeholder-project.supabase.co";
-const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || "placeholder-anon-key";
-const supabase = createClient(supabaseUrl, supabaseAnonKey);
-
-export async function generateMetadata(
-  { params }: Props,
-  parent: ResolvingMetadata
-): Promise<Metadata> {
+export async function generateMetadata({ params, searchParams }: Props) {
   const { id } = await params;
-
-  try {
-    const { data: image } = await supabase
-      .from("images")
-      .select("*, profiles(full_name)")
-      .eq("id", id)
-      .single();
-
-    if (!image) {
-      return {
-        title: "Image Not Found | Learnpik",
-      };
-    }
-
-    const title = `${image.title} - Learnpik Educational Visuals`;
-    const description = image.description || `Download ${image.title} for your educational needs on Learnpik.`;
-    
-    // Determine the best image URL for OpenGraph
-    const imageUrl = image.watermarked_url || image.file_url;
-
-    return {
-      title,
-      description,
-      openGraph: {
-        title,
-        description,
-        url: `https://learnpik.com/image/${id}`,
-        siteName: "Learnpik",
-        images: [
-          {
-            url: imageUrl,
-            width: image.width || 1200,
-            height: image.height || 630,
-            alt: image.alt_text || image.title,
-          },
-        ],
-        locale: "en_US",
-        type: "article",
-      },
-      twitter: {
-        card: "summary_large_image",
-        title,
-        description,
-        images: [imageUrl],
-      },
-    };
-  } catch (error) {
-    return {
-      title: "Learnpik Visual",
-    };
+  if ((await searchParams).preview === "1") {
+    return pageMetadata({ title: "Visual Preview", description: "Preview your LearnPik visual.", path: `/image/${id}`, noIndex: true });
   }
+  const image = await getPublishedVisual(id);
+  if (!image) notFound();
+  const description = image.description?.replace(/\s+/g, " ").trim().slice(0, 160)
+    || `Explore ${image.title}, a ${image.subject.toLowerCase()} ${image.type.toLowerCase()} for lessons and revision on LearnPik.`;
+  const metadata = pageMetadata({ title: image.title, description, path: `/image/${id}` });
+  const imageUrl = image.watermarked_url || image.thumbnail_url || image.file_url;
+  return {
+    ...metadata,
+    openGraph: { ...metadata.openGraph, images: [{ url: imageUrl, alt: image.alt_text || image.title }] },
+    twitter: { ...metadata.twitter, images: [imageUrl] },
+  };
 }
 
-export default async function ImagePage({ params }: Props) {
+export default async function ImagePage({ params, searchParams }: Props) {
   const { id } = await params;
-
-  // Fetch data for JSON-LD
-  const { data: image } = await supabase
-    .from("images")
-    .select("*, profiles(full_name)")
-    .eq("id", id)
-    .single();
-
-  const jsonLd = image ? {
-    "@context": "https://schema.org",
-    "@type": "ImageObject",
-    "name": image.title,
-    "description": image.description || image.title,
-    "contentUrl": image.watermarked_url || image.file_url,
-    "creator": {
-      "@type": "Person",
-      "name": image.profiles?.full_name || "Learnpik Creator"
-    },
-    "acquireLicensePage": `https://learnpik.com/image/${id}`,
-    "creditText": "Learnpik",
-    "copyrightNotice": "Learnpik Educational Visuals",
-    "datePublished": image.published_at || image.created_at
-  } : null;
-
+  // Draft previews retain the existing client-side authorization checks and stay out of search.
+  if ((await searchParams).preview === "1") return <ImageDetailClient id={id} />;
+  const image = await getPublishedVisual(id);
+  if (!image) notFound();
+  const url = absoluteUrl(`/image/${id}`);
   return (
     <>
-      {jsonLd && (
-        <script
-          type="application/ld+json"
-          dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
-        />
-      )}
-      <ImageDetailClient id={id} />
+      <JsonLd data={{
+        "@context": "https://schema.org",
+        "@graph": [
+          {
+            "@type": "ImageObject", "@id": `${url}#visual`, name: image.title,
+            description: image.description || image.title, url,
+            contentUrl: image.watermarked_url || image.thumbnail_url || image.file_url,
+            thumbnailUrl: image.thumbnail_url,
+            datePublished: image.published_at || image.created_at,
+            ...(image.width && image.height ? { width: image.width, height: image.height } : {}),
+            ...(image.medium ? { inLanguage: image.medium } : {}),
+          },
+          { "@type": "BreadcrumbList", itemListElement: [
+            { "@type": "ListItem", position: 1, name: "Home", item: absoluteUrl() },
+            { "@type": "ListItem", position: 2, name: "Visual Library", item: absoluteUrl("/visuals") },
+            { "@type": "ListItem", position: 3, name: image.title, item: url },
+          ] },
+        ],
+      }} />
+      <ImageDetailClient key={id} id={id} initialVisual={image} />
     </>
   );
 }
