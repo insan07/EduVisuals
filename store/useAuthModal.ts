@@ -1,4 +1,5 @@
 import { create } from "zustand";
+import { safeReturnPath } from "@/lib/navigation";
 
 interface AuthModalState {
   isOpen: boolean;
@@ -22,13 +23,12 @@ export const useAuthModal = create<AuthModalState>((set, get) => ({
   close: () => set({ isOpen: false, intendedDownload: null, onAuthSuccess: null, nextUrl: null }),
   triggerSuccess: () => {
     const callback = get().onAuthSuccess;
+    const next = get().nextUrl;
+    set({ isOpen: false, intendedDownload: null, onAuthSuccess: null, nextUrl: null });
     if (callback) {
       callback();
-    } else {
-      if (typeof window !== "undefined") {
-        window.location.reload();
-      }
+    } else if (next && typeof window !== "undefined") {
+      window.location.assign(safeReturnPath(next));
     }
-    set({ isOpen: false, intendedDownload: null, onAuthSuccess: null, nextUrl: null });
   },
 }));

@@ -4,7 +4,7 @@ import type { Image as EducationalImage } from "@/types";
 import { findSubject } from "@/lib/subjects";
 
 type Tag = { tag: string; tag_type: string };
-export type PublishedVisual = EducationalImage & {
+export type PublishedVisual = Omit<EducationalImage, "rejection_reason" | "approved_by"> & {
   image_tags: Tag[];
   additional_urls?: string[];
   subject: string;
@@ -28,8 +28,12 @@ export function publicDatabase() {
 function mapVisual(image: EducationalImage & { image_tags: Tag[] }): PublishedVisual {
   const tags = image.image_tags || [];
   const tag = (type: string, fallback = "") => tags.find((item) => item.tag_type === type)?.tag || fallback;
+  const publicImage = { ...image };
+  // Moderation notes and approver identity are not part of the public resource payload.
+  const { rejection_reason: _reason, approved_by: _approver, ...visible } = publicImage;
+  void _reason; void _approver;
   return {
-    ...image,
+    ...visible,
     image_tags: tags,
     subject: tag("subject", "General"),
     grade: tag("grade", "General"),
@@ -66,4 +70,15 @@ export const getSubjectVisuals = cache(async (slug: string, page: number) => {
     .range(offset, offset + pageSize);
   if (error) throw new Error("Unable to load subject resources.", { cause: error });
   return { items: (data || []).slice(0, pageSize).map(mapVisual), hasMore: (data?.length || 0) > pageSize };
+});
+
+export const getLatestVisuals = cache(async () => {
+  const database = publicDatabase();
+  if (!database) return { items: [] as PublishedVisual[], unavailable: true };
+  const { data, error } = await database.from("images")
+    .select("*, image_tags(tag, tag_type)")
+    .eq("is_published", true).eq("status", "approved")
+    .order("published_at", { ascending: false }).order("id").limit(6);
+  if (error) return { items: [] as PublishedVisual[], unavailable: true };
+  return { items: (data || []).map(mapVisual), unavailable: false };
 });

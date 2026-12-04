@@ -49,11 +49,11 @@ export default function DiscoveryHub() {
       if (session) {
         const { data: follows } = await supabase
           .from("follows")
-          .select("creator_id")
+          .select("following_id")
           .eq("follower_id", session.user.id);
           
         if (follows && follows.length > 0) {
-          const creatorIds = follows.map(f => f.creator_id);
+          const creatorIds = follows.map(f => f.following_id);
           const { data } = await supabase
             .from("images")
             .select("*, image_tags(*)")

@@ -10,7 +10,7 @@ export default function GoogleAuthProvider({
   const clientId = process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID || "";
   
   if (!clientId) {
-    console.warn("Google Client ID is missing! Google Login will not work.");
+    return children;
   }
 
   return (

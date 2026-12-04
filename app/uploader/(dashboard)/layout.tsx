@@ -38,6 +38,10 @@ export default function UploaderDashboardLayout({
           />
         </Link>
         <button 
+          type="button"
+          aria-label={mobileMenuOpen ? "Close creator navigation" : "Open creator navigation"}
+          aria-expanded={mobileMenuOpen}
+          aria-controls="creator-sidebar"
           onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
           className="p-2 text-brand hover:bg-[#f3f3f3] rounded-lg transition-colors"
         >
@@ -46,7 +50,7 @@ export default function UploaderDashboardLayout({
       </div>
 
       {/* Sidebar */}
-      <aside className={`
+      <aside id="creator-sidebar" className={`
         fixed inset-y-0 left-0 z-[60] w-64 bg-white border-r border-brand-border flex flex-col transition-transform duration-300 ease-in-out
         md:relative md:translate-x-0 md:z-auto
         ${mobileMenuOpen ? "translate-x-0" : "-translate-x-full"}
@@ -112,9 +116,9 @@ export default function UploaderDashboardLayout({
       )}
 
       {/* Main Content */}
-      <main className="flex-1 w-full max-w-full overflow-x-hidden p-4 sm:p-6 md:p-10">
+      <section aria-label="Creator workspace" className="flex-1 w-full max-w-full overflow-x-hidden p-4 sm:p-6 md:p-10">
         {children}
-      </main>
+      </section>
     </div>
   );
 }

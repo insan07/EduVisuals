@@ -6,7 +6,7 @@ import { SUBJECT_PAGES } from "@/lib/subjects";
 export const revalidate = 3600;
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const routes: MetadataRoute.Sitemap = ["/", "/visuals", "/about", "/pricing", "/contact", "/privacy", "/terms"]
+  const routes: MetadataRoute.Sitemap = ["/", "/visuals", "/about", "/pricing", "/contact", "/privacy", "/terms", "/guidelines"]
     .map((path) => ({ url: absoluteUrl(path) }));
   const database = publicDatabase();
   if (!database) return routes;

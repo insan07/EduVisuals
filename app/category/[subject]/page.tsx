@@ -39,7 +39,7 @@ export default async function CategoryPage({ params, searchParams }: Props) {
   const currentUrl = absoluteUrl(`${path}${page > 1 ? `?page=${page}` : ""}`);
 
   return (
-    <div className="max-w-7xl mx-auto w-full px-4 sm:px-6 lg:px-8 pt-16 pb-20">
+    <div className="site-container pt-10 pb-16">
       <JsonLd data={{
         "@context": "https://schema.org",
         "@graph": [
@@ -54,20 +54,13 @@ export default async function CategoryPage({ params, searchParams }: Props) {
       <nav aria-label="Breadcrumb" className="flex flex-wrap gap-2 text-sm text-brand-muted mb-6">
         <Link href="/">Home</Link><span>/</span><Link href="/visuals">Visual Library</Link><span>/</span><span aria-current="page">{subject.name}</span>
       </nav>
-      <h1 className="text-3xl md:text-4xl font-black text-brand mb-4">{subject.name} diagrams and study visuals</h1>
+      <h1 className="text-3xl md:text-4xl font-semibold tracking-tight text-brand mb-4">{subject.name} diagrams and study visuals</h1>
       <p className="text-brand-muted text-lg max-w-3xl mb-6">{subject.description}</p>
       <Link href={`/visuals?subject=${encodeURIComponent(subject.tags[0])}`} className="inline-block font-semibold underline mb-10">Filter by grade, syllabus, resource type or language</Link>
       {items.length ? (
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-          {items.map((item) => (
-            <article key={item.id} className="rounded-2xl border border-brand-border bg-white overflow-hidden">
-              <VisualCard visual={item} />
-              <div className="p-4">
-                <h2 className="font-bold text-lg"><Link href={`/image/${item.id}`}>{item.title}</Link></h2>
-                <p className="text-sm text-brand-muted mt-2">{[item.grade, item.type, item.medium].filter(Boolean).join(" · ")}</p>
-              </div>
-            </article>
-          ))}
+        <div className="resource-grid">
+          <h2 className="sr-only">Published resources</h2>
+          {items.map((item) => <VisualCard key={item.id} visual={item} />)}
         </div>
       ) : <p className="rounded-2xl bg-white border border-brand-border p-8 text-brand-muted">No published resources in this subject yet. <Link className="underline" href="/visuals">Explore the visual library.</Link></p>}
       <nav aria-label="Resource pages" className="flex gap-6 mt-10 font-semibold">

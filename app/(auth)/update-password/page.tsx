@@ -50,10 +50,7 @@ export default function UpdatePasswordPage() {
         setIsLoading(false);
       }
     } else {
-      setMessage({ text: "Password updated successfully! Redirecting...", isError: false });
-      setTimeout(() => {
-        router.push("/dashboard");
-      }, 2000);
+      setMessage({ text: "Password reset is temporarily unavailable. Please try again later.", isError: true });
     }
   };
 

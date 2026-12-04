@@ -5,10 +5,10 @@ export const metadata = pageMetadata({ title: "Terms and Conditions", descriptio
 
 export default function TermsPage() {
   return (
-    <div className="min-h-screen bg-brand-surface pt-24 pb-16 px-4">
-      <div className="max-w-4xl mx-auto bg-white border border-brand-border rounded-3xl p-8 md:p-12 shadow-sm text-brand">
-        <h1 className="text-3xl font-black mb-6">Terms and Conditions</h1>
-        <p className="text-sm text-brand-muted mb-8 font-medium">Last updated: {new Date().toLocaleDateString()}</p>
+    <div className="min-h-screen bg-brand-surface pt-10 pb-16 px-4">
+      <div className="max-w-4xl mx-auto bg-white border border-brand-border rounded-lg p-7 md:p-10 text-brand">
+        <h1 className="text-3xl font-semibold tracking-tight mb-6">Terms and Conditions</h1>
+        <p className="text-sm text-brand-muted mb-8 font-medium">Last updated: 4 December 2026</p>
         
         <div className="space-y-6 text-sm leading-relaxed font-medium">
           <section>

@@ -5,15 +5,15 @@ export const metadata = pageMetadata({ title: "Privacy Policy", description: "Re
 
 export default function PrivacyPage() {
   return (
-    <div className="min-h-screen bg-brand-surface pt-24 pb-16 px-4">
-      <div className="max-w-4xl mx-auto bg-white border border-brand-border rounded-3xl p-8 md:p-12 shadow-sm text-brand">
-        <h1 className="text-3xl font-black mb-6">Privacy Policy</h1>
-        <p className="text-sm text-brand-muted mb-8 font-medium">Last updated: {new Date().toLocaleDateString()}</p>
+    <div className="min-h-screen bg-brand-surface pt-10 pb-16 px-4">
+      <div className="max-w-4xl mx-auto bg-white border border-brand-border rounded-lg p-7 md:p-10 text-brand">
+        <h1 className="text-3xl font-semibold tracking-tight mb-6">Privacy Policy</h1>
+        <p className="text-sm text-brand-muted mb-8 font-medium">Last updated: 4 December 2026</p>
         
         <div className="space-y-6 text-sm leading-relaxed font-medium">
           <section>
             <h2 className="text-xl font-bold mb-3">1. Information We Collect</h2>
-            <p className="text-brand-muted">We collect information that you provide directly to us, such as when you create an account (name, email), subscribe to premium features (billing information), or contact our support team. We also collect usage data, such as your search history and download activity, to improve the platform.</p>
+            <p className="text-brand-muted">We collect information that you provide directly to us, such as when you create an account (name, email), or contact our support team by email. We record downloads and saved collections associated with your account. Where analytics is enabled, it helps us understand how the website is used. Online paid subscriptions are not currently offered.</p>
           </section>
           
           <section>
@@ -39,7 +39,7 @@ export default function PrivacyPage() {
 
           <section>
             <h2 className="text-xl font-bold mb-3">5. Your Rights</h2>
-            <p className="text-brand-muted">You have the right to access, update, or delete your personal information at any time through your dashboard. If you need assistance, please contact our support team.</p>
+            <p className="text-brand-muted">You can update your display name through your dashboard. To request access to your account information, change your email address, or request account deletion, contact support@learnpik.com.</p>
           </section>
 
           <section>

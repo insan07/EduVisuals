@@ -1,24 +1,17 @@
 {
-  "name": "learnpik.com — World's Educational Visual Library",
-  "short_name": "Learnpik",
-  "description": "World's premier AI educational image library. Access high-quality diagrams, mind maps, and study aids.",
+  "name": "LearnPik — Educational Visual Library",
+  "short_name": "LearnPik",
+  "description": "Educational diagrams, mind maps and illustrations for students and educators.",
   "start_url": "/",
   "display": "standalone",
-  "orientation": "portrait",
-  "background_color": "#f8f9fa",
-  "theme_color": "#073238",
+  "background_color": "#f7f9f8",
+  "theme_color": "#176b50",
   "icons": [
     {
-      "src": "https://placehold.co/192x192/073238/ffffff?text=LP",
-      "sizes": "192x192",
+      "src": "/logo-icon.png",
+      "sizes": "any",
       "type": "image/png",
-      "purpose": "any maskable"
-    },
-    {
-      "src": "https://placehold.co/512x512/073238/ffffff?text=Learnpik",
-      "sizes": "512x512",
-      "type": "image/png",
-      "purpose": "any maskable"
+      "purpose": "any"
     }
   ]
 }

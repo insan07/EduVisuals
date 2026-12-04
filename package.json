@@ -7,7 +7,10 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint"
+    "lint": "eslint",
+    "check:seo": "node scripts/check-seo.mjs",
+    "check:database": "node scripts/check-database.mjs",
+    "check:helpers": "node scripts/check-helpers.mjs"
   },
   "dependencies": {
     "@next/third-parties": "^16.2.10",

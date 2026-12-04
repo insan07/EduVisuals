@@ -2,6 +2,8 @@
 
 The current SEO targets the educational visual library. Tutor pages should get their own titles, descriptions and content when that service launches.
 
+For the `improve/application-audit-ui` branch, first follow the database and preview rollout steps in [APPLICATION_AUDIT.md](APPLICATION_AUDIT.md). Its download endpoint requires migration 004; the SQL has not been applied to the live database by this audit.
+
 ## Deploy and connect Google
 
 1. Keep `learnpik.com` as the primary production domain. The live domain check on 4 December 2026 showed `www.learnpik.com` redirecting to `learnpik.com`, so canonical URLs use `https://learnpik.com`. In Vercel, prefer a permanent 301/308 domain redirect over the current temporary 307. If your preferred primary domain changes, update `SITE_URL` in `lib/seo.ts` too.

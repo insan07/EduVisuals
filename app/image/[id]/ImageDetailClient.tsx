@@ -3,7 +3,7 @@
 import React, { useState, useEffect, use } from "react";
 import Link from "next/link";
 import Image from "next/image";
-import { downloadWithWatermark } from "@/lib/watermark";
+import { downloadVisual } from "@/lib/client-download";
 import { formatDistanceToNow } from "date-fns";
 import { useAuthModal } from "@/store/useAuthModal";
 import { useCollectionModal } from "@/store/useCollectionModal";
@@ -39,6 +39,7 @@ import {
 } from "lucide-react";
 import { GRADES, SUBJECTS, TYPES, SYLLABUSES, MEDIUMS } from "@/lib/constants";
 import EditVisualModal from "@/components/EditVisualModal";
+import VisualCard from "@/components/VisualCard";
 import { PremiumLoader } from "@/components/PremiumLoader";
 import type { PublishedVisual } from "@/lib/public-visuals";
 import { absoluteUrl } from "@/lib/seo";
@@ -124,11 +125,11 @@ export default function ImageDetailClient({ id: currentId, initialVisual }: Page
         userId = session.user.id;
         const { data: profile } = await supabase
           .from("profiles")
-          .select("tier, role")
+          .select("subscription_status, subscription_expires_at, role")
           .eq("id", userId)
           .single();
         userRole = profile?.role || "free_user";
-        if (profile?.tier === "Premium") setUserState("premium");
+        if (["premium", "institution"].includes(profile?.subscription_status || "") && (!profile?.subscription_expires_at || Date.parse(profile.subscription_expires_at) > Date.now())) setUserState("premium");
         else setUserState("free");
         setCurrentUser({ id: userId, role: userRole });
       }
@@ -480,62 +481,11 @@ export default function ImageDetailClient({ id: currentId, initialVisual }: Page
   };
 
   const handleDownloadClick = async (action: "all" | "current" = "current") => {
-    const { data: { session } } = await supabase.auth.getSession();
-    if (!session) {
-      useAuthModal.getState().open("signin");
-      return;
-    }
-
     try {
-      triggerToast(`Preparing download...`);
-      const res = await fetch("/api/download", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          "Authorization": `Bearer ${session.access_token}`,
-        },
-        body: JSON.stringify({ imageId: visual.id }),
-      });
-
-      const result = await res.json();
-      
-      if (res.status === 401) { useAuthModal.getState().open("signin"); return; }
-      if (result.requiresPremium) { window.location.href = "/pricing"; return; }
-      if (result.limitReached) { alert("Daily limit reached (5/day). Upgrade to Premium!"); return; }
-      
-      if (result.downloadUrl) {
-        const allImageUrls = [visual.file_url, ...(visual.additional_urls || [])].filter(Boolean);
-        const urlsToDownload = action === "all" ? allImageUrls : [allImageUrls[currentImageIndex] || visual.file_url];
-        
-        triggerToast(urlsToDownload.length > 1 ? "Downloading images..." : "Download started!");
-
-        for (let i = 0; i < urlsToDownload.length; i++) {
-          const url = urlsToDownload[i];
-          const suffix = urlsToDownload.length > 1 ? `-${i+1}` : "";
-          const filename = `${visual.title || "learnpik"}${suffix}`;
-
-          if (!result.isPremiumUser) {
-            try {
-              await downloadWithWatermark(url, filename);
-            } catch (e) {
-              console.error("Watermark failed, falling back", e);
-            }
-          } else {
-            const urlToDownload = url.includes('?') ? `${url}&download=` : `${url}?download=`;
-            const a = document.createElement("a");
-            a.href = urlToDownload;
-            a.download = filename;
-            a.target = "_blank";
-            document.body.appendChild(a);
-            a.click();
-            document.body.removeChild(a);
-          }
-          
-          if (urlsToDownload.length > 1) await new Promise(r => setTimeout(r, 500));
-        }
-      }
+      triggerToast("Preparing your download…");
+      triggerToast(await downloadVisual({ imageId: visual.id, title: visual.title, index: currentImageIndex, all: action === "all" }));
     } catch (error) {
-      triggerToast("Error initiating download. Please try again.");
+      triggerToast(error instanceof Error ? error.message : "Your download could not be prepared.");
     }
   };
 
@@ -587,68 +537,7 @@ export default function ImageDetailClient({ id: currentId, initialVisual }: Page
     ...(visual.customTags || []),
   ].filter(Boolean);
 
-  const RelatedCard = ({ item }: { item: any }) => (
-    <Link
-      href={`/image/${item.id}`}
-      className="group block relative w-full rounded-2xl overflow-hidden cursor-pointer"
-      style={{ background: "linear-gradient(135deg, #e8f5f6, #d0ecee)" }}
-    >
-      {item.thumbnailUrl || item.file_url ? (
-        <img 
-          src={item.thumbnailUrl || item.file_url} 
-          alt={item.title}
-          onContextMenu={(e) => e.preventDefault()}
-          onDragStart={(e) => e.preventDefault()}
-          draggable={false} 
-          className="w-full h-auto max-h-[300px] sm:max-h-[400px] block object-cover object-top" 
-        />
-      ) : (
-        <div className="w-full aspect-video flex items-center justify-center">
-          <FileImage size={40} style={{ color: "rgba(7,50,56,0.25)" }} />
-        </div>
-      )}
-
-      {item.isPremium && (
-        <div className="absolute top-3 left-3 bg-gradient-to-br from-amber-400 to-amber-600 text-white rounded-md px-2 py-1 text-xs font-bold flex items-center gap-1 z-10 shadow-sm">
-          <Crown size={12} /> Premium
-        </div>
-      )}
-
-      {/* Overlay (Hover only, hidden on mobile) */}
-      <div className="absolute inset-0 z-0 pointer-events-none opacity-0 md:group-hover:opacity-100 transition-opacity duration-300 hidden md:flex flex-col justify-between bg-black/40">
-        <div className="relative z-10 flex justify-end p-3 pointer-events-auto">
-          <div className="flex gap-2">
-            <button 
-              onClick={(e) => { e.preventDefault(); collectionModal.open(item.id, item.title); }}
-              className="bg-white/90 hover:bg-white text-gray-700 p-2 rounded-lg backdrop-blur-sm transition-colors shadow-sm"
-            >
-              <Heart size={16} fill="none" stroke="currentColor" />
-            </button>
-            <button className="bg-white/90 hover:bg-white text-gray-700 p-2 rounded-lg backdrop-blur-sm transition-colors shadow-sm flex items-center justify-center">
-              <Download size={16} />
-            </button>
-          </div>
-        </div>
-        <div className="relative z-10 p-4 pointer-events-auto mt-auto">
-          <h3 className="text-white font-medium text-sm sm:text-base line-clamp-2 mb-2 leading-tight drop-shadow-[0_2px_4px_rgba(0,0,0,0.8)]">
-            {item.title}
-          </h3>
-          <div className="flex flex-wrap gap-2">
-            {item.subject && (
-              <span className="bg-black/30 backdrop-blur-md border border-white/20 text-white px-2 py-1 rounded text-[10px] sm:text-xs font-medium">
-                {item.subject}
-              </span>
-            )}
-            {item.grade && (
-              <span className="bg-black/30 backdrop-blur-md border border-white/20 text-white px-2 py-1 rounded text-[10px] sm:text-xs font-medium">
-                {item.grade}
-              </span>
-            )}
-          </div>
-        </div>
-      </div>
-    </Link>
-  );
+  const RelatedCard = ({ item }: { item: any }) => <VisualCard visual={item} onSave={() => collectionModal.open(item.id, item.title)} />;
 
   const renderActionButtons = (className: string) => (
     <div className={`flex items-center gap-2 shrink-0 ${className}`}>
@@ -743,8 +632,8 @@ export default function ImageDetailClient({ id: currentId, initialVisual }: Page
   );
 
   return (
-    <div className="flex flex-col min-h-screen bg-brand-surface text-brand pb-20 md:pb-12 overflow-x-hidden">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-20 md:pt-24 pb-6 flex-1 flex flex-col w-full min-w-0">
+    <div className="visual-detail flex flex-col min-h-screen bg-brand-surface text-brand pb-20 md:pb-12 overflow-x-hidden">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-8 md:pt-10 pb-6 flex-1 flex flex-col w-full min-w-0">
 
         {/* Dynamic Two-Column Layout */}
         <div className="grid grid-cols-1 lg:grid-cols-10 gap-8 mb-8 md:mb-10 items-start">
@@ -966,7 +855,7 @@ export default function ImageDetailClient({ id: currentId, initialVisual }: Page
 
             {/* Main Title Area (Moved below buttons) */}
             <div className="w-full mb-6 mt-2">
-              <h1 className="text-lg md:text-xl lg:text-2xl font-bold text-brand leading-tight">
+              <h1 className="text-2xl lg:text-3xl font-semibold tracking-tight text-brand leading-tight">
                 {visual.title}
               </h1>
             </div>
@@ -985,7 +874,7 @@ export default function ImageDetailClient({ id: currentId, initialVisual }: Page
                 </div>
                 
                 <p className="text-xs text-amber-700 font-medium leading-relaxed">
-                  This visual is reserved for Premium members. Upgrade to get instant access to high-resolution, watermark-free downloads.
+                  This visual requires premium access. Contact us to discuss the available access options.
                 </p>
 
                 <div className="flex flex-col gap-2 mt-2">
@@ -993,7 +882,7 @@ export default function ImageDetailClient({ id: currentId, initialVisual }: Page
                     href="/pricing"
                     className="w-full bg-gradient-to-r from-amber-400 to-amber-600 hover:from-amber-500 hover:to-amber-700 text-white font-extrabold text-xs py-3 rounded-xl transition-all shadow-sm text-center"
                   >
-                    View Premium Plans
+                    Enquire about access
                   </Link>
                   {userState === "guest" && (
                     <button 

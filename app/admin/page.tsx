@@ -217,7 +217,7 @@ export default function AdminDashboard() {
     if (data) setPartners(data);
   };
 
-  // Sync user state from Supabase session (with localStorage fallback)
+  // Administrative UI always requires a real authenticated profile.
   useEffect(() => {
     const checkAuth = async () => {
       if (isSupabaseConfigured()) {
@@ -238,16 +238,7 @@ export default function AdminDashboard() {
         loadPartners();
         loadStats();
       } else {
-        // Fallback: localStorage
-        const stored = localStorage.getItem('edu_user');
-        if (!stored) { router.push('/'); return; }
-        try {
-          const parsed = JSON.parse(stored);
-          if (parsed.role !== 'admin' && parsed.role !== 'moderator') {
-            router.push('/dashboard'); return;
-          }
-          setUser(parsed);
-        } catch { router.push('/'); }
+        router.replace('/login?return=%2Fadmin');
       }
     };
     checkAuth();

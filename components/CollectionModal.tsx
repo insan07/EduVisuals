@@ -6,6 +6,7 @@ import { supabase, isSupabaseConfigured } from "@/lib/supabase";
 import { useCollectionModal } from "@/store/useCollectionModal";
 import { useAuthModal } from "@/store/useAuthModal";
 import { useRouter } from "next/navigation";
+import Dialog from "@/components/Dialog";
 
 export default function CollectionModal() {
   const { isOpen, visualIdToSave, visualTitle, close } = useCollectionModal();
@@ -22,7 +23,7 @@ export default function CollectionModal() {
 
   useEffect(() => {
     if (isOpen) {
-      loadCollections();
+      void loadCollections().catch(() => { setErrorMsg("Your collections could not be loaded. Please try again."); setLoading(false); });
     } else {
       // Reset state on close
       setSuccessMsg("");
@@ -34,6 +35,7 @@ export default function CollectionModal() {
   const loadCollections = async () => {
     setLoading(true);
     if (!isSupabaseConfigured()) {
+      setErrorMsg("Saved collections are temporarily unavailable.");
       setLoading(false);
       return;
     }
@@ -41,7 +43,9 @@ export default function CollectionModal() {
     const { data: { session } } = await supabase.auth.getSession();
     if (!session) {
       close();
-      authModal.open("signin", visualIdToSave || undefined); // prompt login
+      const visualId = visualIdToSave;
+      const title = visualTitle;
+      authModal.open("signin", undefined, () => { if (visualId) useCollectionModal.getState().open(visualId, title || undefined); });
       return;
     }
 
@@ -51,6 +55,7 @@ export default function CollectionModal() {
       .eq("user_id", session.user.id)
       .order("created_at", { ascending: false });
 
+    if (error) setErrorMsg("Your collections could not be loaded. Please try again.");
     if (!error && data) {
       if (data.length === 0) {
         // Auto-create a default collection for new accounts
@@ -78,7 +83,7 @@ export default function CollectionModal() {
     setSuccessMsg("");
 
     const { data: { session } } = await supabase.auth.getSession();
-    if (!session) return;
+    if (!session) { setErrorMsg("Your session has expired. Please sign in again."); setSavingTo(null); return; }
 
     // Check if already saved
     const { data: existing } = await supabase
@@ -121,7 +126,7 @@ export default function CollectionModal() {
     setErrorMsg("");
 
     const { data: { session } } = await supabase.auth.getSession();
-    if (!session) return;
+    if (!session) { setErrorMsg("Your session has expired. Please sign in again."); setIsCreating(false); return; }
 
     // 1. Create collection
     const { data: newCol, error: colError } = await supabase
@@ -166,12 +171,12 @@ export default function CollectionModal() {
   if (!isOpen) return null;
 
   return (
-    <div className="fixed inset-0 z-[100] flex items-center justify-center bg-brand/50 backdrop-blur-sm p-4">
-      <div className="bg-white w-full max-w-md rounded-2xl shadow-xl overflow-hidden animate-in fade-in zoom-in-95 duration-200">
+    <Dialog open={isOpen} onClose={close} titleId="collection-modal-title">
+      <div className="w-full">
         
         <div className="flex items-center justify-between p-5 border-b border-brand-border">
           <div>
-            <h2 className="text-lg font-black text-brand">Save to Collection</h2>
+            <h2 id="collection-modal-title" className="text-lg font-semibold text-brand">Save to collection</h2>
             {visualTitle && (
               <p className="text-xs text-brand-muted line-clamp-1 mt-0.5 max-w-[300px]">
                 {visualTitle}
@@ -180,7 +185,8 @@ export default function CollectionModal() {
           </div>
           <button 
             onClick={close}
-            className="text-brand-faint hover:text-brand transition-colors p-1"
+            className="hidden"
+            aria-label="Close collection dialog"
           >
             <X size={20} />
           </button>
@@ -268,6 +274,6 @@ export default function CollectionModal() {
           )}
         </div>
       </div>
-    </div>
+    </Dialog>
   );
 }

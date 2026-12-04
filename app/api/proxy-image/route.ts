@@ -1,54 +1,31 @@
 import { NextRequest, NextResponse } from "next/server";
 
+const MAX_SIZE = 25 * 1024 * 1024;
 export async function GET(request: NextRequest) {
-  const url = request.nextUrl.searchParams.get("url");
-  if (!url) {
-    return new NextResponse("Missing url parameter", { status: 400 });
-  }
-
-  // Security check: Prevent SSRF by strictly allowing only trusted domains
-  let parsedUrl: URL;
+  const raw = request.nextUrl.searchParams.get("url");
+  if (!raw) return new NextResponse("Missing image URL", { status: 400 });
+  let url: URL;
+  try { url = new URL(raw); } catch { return new NextResponse("Invalid image URL", { status: 400 }); }
+  let storageHost = "";
+  try { storageHost = new URL(process.env.NEXT_PUBLIC_SUPABASE_URL || "").hostname; } catch { /* Unconfigured storage is not allowed. */ }
+  const trusted = url.hostname === "res.cloudinary.com" || (storageHost && url.hostname === storageHost && /^\/storage\/v1\/object\/(public|sign)\//.test(url.pathname));
+  if (!trusted || url.protocol !== "https:" || url.username || url.password || (url.port && url.port !== "443")) return new NextResponse("Untrusted image source", { status: 403 });
   try {
-    parsedUrl = new URL(url);
-  } catch (e) {
-    return new NextResponse("Invalid URL parameter", { status: 400 });
-  }
-
-  const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL || "";
-  let supabaseHostname = "";
-  try {
-    if (supabaseUrl) {
-      supabaseHostname = new URL(supabaseUrl).hostname;
+    const upstream = await fetch(url, { redirect: "error", signal: AbortSignal.timeout(15000), cache: "no-store" });
+    if (!upstream.ok) return new NextResponse("The image is unavailable", { status: 502 });
+    const type = (upstream.headers.get("content-type") || "").split(";")[0].trim();
+    if (!/^image\/(png|jpeg|webp|gif|avif|svg\+xml)$/.test(type)) return new NextResponse("Unsupported image format", { status: 415 });
+    if (Number(upstream.headers.get("content-length") || 0) > MAX_SIZE) return new NextResponse("Image is too large", { status: 413 });
+    const reader = upstream.body?.getReader();
+    if (!reader) return new NextResponse("Empty image", { status: 502 });
+    const chunks: Uint8Array[] = [];
+    let size = 0;
+    while (true) {
+      const { done, value } = await reader.read(); if (done) break;
+      size += value.byteLength;
+      if (size > MAX_SIZE) { await reader.cancel(); return new NextResponse("Image is too large", { status: 413 }); }
+      chunks.push(value);
     }
-  } catch (e) {}
-
-  const allowedHostnames = ["res.cloudinary.com"];
-  if (supabaseHostname) {
-    allowedHostnames.push(supabaseHostname);
-  }
-
-  if (!allowedHostnames.includes(parsedUrl.hostname)) {
-    return new NextResponse("Forbidden: Untrusted image source", { status: 403 });
-  }
-
-  try {
-    const res = await fetch(parsedUrl.toString());
-    if (!res.ok) {
-      throw new Error(`Failed to fetch upstream image: ${res.status}`);
-    }
-
-    const blob = await res.blob();
-    const buffer = Buffer.from(await blob.arrayBuffer());
-
-    const headers = new Headers();
-    headers.set("Content-Type", res.headers.get("content-type") || "image/jpeg");
-    headers.set("Cache-Control", "public, max-age=86400, immutable");
-    // Enable CORS for canvas processing
-    headers.set("Access-Control-Allow-Origin", "*");
-
-    return new NextResponse(buffer, { headers });
-  } catch (error) {
-    console.error("Proxy error:", error);
-    return new NextResponse("Error proxying image", { status: 500 });
-  }
+    return new NextResponse(Buffer.concat(chunks), { headers: { "Content-Type": type, "Content-Disposition": "attachment", "Cache-Control": "private, max-age=300", "Content-Security-Policy": "sandbox; default-src 'none'", "X-Content-Type-Options": "nosniff" } });
+  } catch { return new NextResponse("The image could not be retrieved. Please try again.", { status: 502 }); }
 }

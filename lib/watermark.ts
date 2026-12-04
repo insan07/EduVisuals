@@ -53,7 +53,7 @@ export async function downloadWithWatermark(imageUrl: string, filename: string, 
         const link = document.createElement('a');
         link.href = url;
         // Ensure filename has an extension
-        const safeFilename = filename.includes('.') ? filename : `${filename}.jpg`;
+        const safeFilename = `${filename.replace(/\.(png|jpe?g|webp|avif|svg)$/i, "")}.jpg`;
         link.download = safeFilename;
         document.body.appendChild(link);
         link.click();

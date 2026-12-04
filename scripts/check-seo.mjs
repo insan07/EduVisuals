@@ -3,44 +3,12 @@ import { createServer } from "node:http";
 import { spawn, spawnSync } from "node:child_process";
 import { once } from "node:events";
 import { fileURLToPath } from "node:url";
+import { startAuditDatabase, firstId, draftId, creatorId, token } from "./fixtures/audit-database.mjs";
 
 // Exercise actual server HTML against a local public-data fixture, without production credentials.
 const root = fileURLToPath(new URL("../", import.meta.url));
-const firstId = "00000000-0000-4000-8000-000000000001";
-const draftId = "ffffffff-ffff-4fff-8fff-ffffffffffff";
-const rows = Array.from({ length: 1001 }, (_, index) => ({
-  id: `00000000-0000-4000-8000-${String(index + 1).padStart(12, "0")}`,
-  title: index === 0 ? "Plant Cell Structure Diagram" : `Biology Study Visual ${index + 1}`,
-  description: "Study the cell membrane, nucleus and chloroplasts. </script><script>unsafe()</script>",
-  alt_text: "Labelled plant cell showing the nucleus and chloroplasts",
-  file_url: "https://example.com/plant-cell.png",
-  thumbnail_url: "https://example.com/plant-cell-preview.png",
-  watermarked_url: "https://example.com/plant-cell-watermarked.png",
-  width: 1200, height: 900, is_premium: false,
-  is_published: true, status: "approved", uploaded_by: null,
-  download_count: 0, view_count: 0,
-  created_at: "2026-01-01T00:00:00Z", published_at: "2026-01-02T00:00:00Z",
-  image_tags: [{ tag: "Biology", tag_type: "subject" }, { tag: "Diagram", tag_type: "type" }],
-}));
-let sitemapBatches = 0;
-const database = createServer((request, response) => {
-  const url = new URL(request.url, "http://localhost");
-  if (url.pathname !== "/rest/v1/images") { response.writeHead(404).end(); return; }
-  assert.equal(url.searchParams.get("is_published"), "eq.true", "Public queries must exclude unpublished resources");
-  assert.equal(url.searchParams.get("status"), "eq.approved", "Public queries must exclude unapproved resources");
-  let result = rows;
-  const id = url.searchParams.get("id");
-  if (id) result = result.filter((row) => `eq.${row.id}` === id);
-  const subject = url.searchParams.get("subject_tags.tag");
-  if (subject && !subject.includes("Biology")) result = [];
-  if (!id && !subject) sitemapBatches += 1;
-  const offset = Number(url.searchParams.get("offset") || 0);
-  const limit = Number(url.searchParams.get("limit") || 1000);
-  response.writeHead(200, { "Content-Type": "application/json" });
-  response.end(JSON.stringify(result.slice(offset, offset + limit)));
-});
-database.listen(0, "127.0.0.1");
-await once(database, "listening");
+const fixture = await startAuditDatabase();
+const database = fixture.server;
 
 const portProbe = createServer();
 portProbe.listen(0, "127.0.0.1");
@@ -54,7 +22,7 @@ const app = spawn(process.execPath, ["node_modules/next/dist/bin/next", "dev", "
     ...process.env, NEXT_TELEMETRY_DISABLED: "1",
     NEXT_PUBLIC_SUPABASE_URL: `http://127.0.0.1:${database.address().port}`,
     NEXT_PUBLIC_SUPABASE_ANON_KEY: "seo-test-public-key",
-    NEXT_PUBLIC_GOOGLE_CLIENT_ID: "seo-test.apps.googleusercontent.com",
+    NEXT_PUBLIC_GOOGLE_CLIENT_ID: "",
     GOOGLE_SITE_VERIFICATION: "seo-verification-test",
   },
   stdio: ["ignore", "pipe", "pipe"],
@@ -70,8 +38,8 @@ function assertMissing({ response, html }) {
   assert.match(html, /Page not found/);
   assert.match(robots(html), /noindex/);
 }
-async function page(path) {
-  const response = await fetch(`${base}${path}`, { redirect: "manual", headers: { "User-Agent": "Twitterbot/1.0" }, signal: AbortSignal.timeout(60000) });
+async function page(path, extraHeaders = {}) {
+  const response = await fetch(`${base}${path}`, { redirect: "manual", headers: { "User-Agent": "Twitterbot/1.0", ...extraHeaders }, signal: AbortSignal.timeout(60000) });
   return { response, html: await response.text() };
 }
 
@@ -126,15 +94,19 @@ try {
   const redirect = await page("/search?q=cell&grade=OL&grade=AL");
   assert.equal(redirect.response.status, 308);
   assert.equal(redirect.response.headers.get("location"), "/visuals?q=cell&grade=OL&grade=AL");
-  for (const path of ["/login", "/uploader", "/collections/test", "/offline"]) {
-    assert.match(robots((await page(path)).html), /noindex/);
+  for (const path of ["/login", "/offline", "/auth/callback", "/update-password"]) assert.match(robots((await page(path)).html), /noindex/);
+  for (const path of ["/uploader", "/collections/test", "/dashboard", "/admin", "/admin-queue"]) {
+    const result = await page(path);
+    assert.equal(result.response.status, 307);
+    assert.match(result.response.headers.get("location"), /\/login\?return=/);
+    assert.match(result.response.headers.get("x-robots-tag"), /noindex/);
   }
   console.log("PASS: permanent legacy redirect and private page indexing rules");
 
   const sitemap = await page("/sitemap.xml");
   assert.equal(sitemap.response.status, 200);
   assert.equal((sitemap.html.match(/<image:image>/g) || []).length, 1001);
-  assert.ok(sitemapBatches >= 2, "Sitemap must read past Supabase's first 1,000 rows");
+  assert.ok(fixture.state.sitemapBatches >= 2, "Sitemap must read past Supabase's first 1,000 rows");
   assert.ok(sitemap.html.includes("https://learnpik.com/category/biology"));
   assert.ok(!sitemap.html.includes("https://learnpik.com/category/chemistry"));
   assert.ok(!sitemap.html.includes(draftId));
@@ -144,6 +116,86 @@ try {
   assert.equal(social.response.status, 200);
   assert.match(social.response.headers.get("content-type"), /image\/png/);
   console.log("PASS: paginated image sitemap, canonical host, robots.txt and social preview");
+
+  const creator = await page('/creator/' + creatorId);
+  assert.equal(creator.response.status, 200);
+  assert.match(creator.html, /Alex Perera/);
+  assert.equal(canonical(creator.html), 'https://learnpik.com/creator/' + creatorId);
+  assert.ok(!creator.html.includes('href="javascript:'));
+  for (const path of ['/about', '/pricing', '/contact', '/privacy', '/terms', '/guidelines']) {
+    const result = await page(path);
+    assert.equal(result.response.status, 200);
+    assert.equal(canonical(result.html), 'https://learnpik.com' + path);
+    assert.ok(!result.html.includes('href="#"'));
+  }
+  console.log('PASS: contributor SEO, unsafe portfolio links and public page canonicals');
+
+  for (const key of ['subject','grade','type','syllabus','medium']) {
+    const response = await fetch(base + '/api/search?' + key + '=not-a-matching-tag');
+    assert.equal(response.status, 200);
+    assert.equal((await response.json()).images.length, 0);
+  }
+  const results = await fetch(base + '/api/search?subject=Biology&medium=English&grade=High%20School&page=2');
+  const secondPage = await results.json();
+  assert.equal(results.status, 200);
+  assert.equal(secondPage.images.length, 24);
+  assert.equal(secondPage.images[0].id, '00000000-0000-4000-8000-000000000025');
+  assert.equal(secondPage.total, 1001);
+  assert.equal((await fetch(base + '/api/search?page=-1')).status, 400);
+  assert.equal((await fetch(base + '/api/search?page=NaN')).status, 400);
+  assert.equal((await fetch(base + '/api/search?q=(')).status, 200);
+  console.log('PASS: all five filters, result totals, pagination and malformed search input');
+
+  const fakeCookie = await page('/dashboard', { Cookie: 'sb-access-token=forged' });
+  assert.equal(fakeCookie.response.status, 307);
+  assert.match(fakeCookie.response.headers.get('location'), /login/);
+  const staffOnly = await page('/admin', { Cookie: 'sb-access-token=' + token });
+  assert.equal(staffOnly.response.status, 307);
+  assert.match(staffOnly.response.headers.get('location'), /dashboard$/);
+  console.log('PASS: forged session cookies and non-staff administration access rejected');
+
+  const download = async (id, bearer = token) => {
+    const response = await fetch(base + '/api/download', { method: 'POST', headers: { 'Content-Type': 'application/json', ...(bearer ? { Authorization: 'Bearer ' + bearer } : {}) }, body: JSON.stringify({ imageId: id }) });
+    return { response, data: await response.json() };
+  };
+  assert.equal((await download(firstId, '')).response.status, 401);
+  assert.equal((await download('not-a-resource')).response.status, 400);
+  assert.equal((await download(firstId, 'forged')).response.status, 401);
+  const firstDownload = await download(firstId);
+  assert.equal(firstDownload.response.status, 200);
+  assert.equal(firstDownload.data.isPremium, false);
+  assert.equal(firstDownload.data.remainingToday, 4);
+  assert.ok(firstDownload.data.downloadUrl);
+  const premium = await download('00000000-0000-4000-8000-000000000002');
+  assert.equal(premium.response.status, 403);
+  assert.equal(premium.data.requiresPremium, true);
+  assert.equal((await download(draftId)).response.status, 404);
+  for (let attempt = 0; attempt < 4; attempt++) assert.equal((await download(firstId)).response.status, 200);
+  const limited = await download(firstId);
+  assert.equal(limited.response.status, 403);
+  assert.equal(limited.data.limitReached, true);
+  console.log('PASS: download JWT validation, response contract, premium and daily-limit errors');
+
+  for (const url of ['http://res.cloudinary.com/test', 'https://example.com/test', 'https://user:pass@res.cloudinary.com/test', 'ftp://res.cloudinary.com/test']) {
+    assert.equal((await fetch(base + '/api/proxy-image?url=' + encodeURIComponent(url))).status, 403);
+  }
+  console.log('PASS: image proxy rejects untrusted schemes, hosts and credentials');
+
+  const manifest = await fetch(base + '/manifest.json');
+  assert.equal(manifest.status, 200);
+  const appManifest = await manifest.json();
+  assert.equal(appManifest.short_name, 'LearnPik');
+  assert.ok(appManifest.icons.every((icon) => icon.src.startsWith('/')));
+  assert.equal((await fetch(base + '/api/health')).status, 200);
+  console.log('PASS: local manifest assets and application health response');
+
+  if (process.argv.includes('--serve')) {
+    fixture.state.downloads = 0;
+    console.log('AUDIT_PREVIEW_URL=' + base);
+    console.log('Disposable fixture login: learner@example.test / audit-password');
+    await new Promise((resolve) => { process.once('SIGINT', resolve); process.once('SIGTERM', resolve); });
+  }
+
 } catch (error) {
   console.error(logs.slice(-5000));
   throw error;

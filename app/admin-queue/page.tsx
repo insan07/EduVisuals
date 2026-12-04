@@ -42,7 +42,7 @@ export default function AdminReviewQueue() {
         .select(`
           id, title, description, thumbnail_url, file_url, created_at,
           uploaded_by,
-          profiles:uploaded_by (full_name, email)
+          profiles:uploaded_by (full_name)
         `)
         .eq("status", "pending_review")
         .order("created_at", { ascending: true });
@@ -57,7 +57,7 @@ export default function AdminReviewQueue() {
     setActionLoading(true);
     const { data: { session } } = await supabase.auth.getSession();
     
-    await supabase
+    const { error } = await supabase
       .from("images")
       .update({
         status: "approved",
@@ -67,6 +67,7 @@ export default function AdminReviewQueue() {
       })
       .eq("id", id);
       
+    if (error) { alert("The resource could not be approved. Please try again."); setActionLoading(false); return; }
     setQueue(q => q.filter(item => item.id !== id));
     setActionLoading(false);
   };
@@ -80,7 +81,7 @@ export default function AdminReviewQueue() {
     setActionLoading(true);
     const { data: { session } } = await supabase.auth.getSession();
     
-    await supabase
+    const { error } = await supabase
       .from("images")
       .update({
         status: "rejected",
@@ -89,6 +90,7 @@ export default function AdminReviewQueue() {
       })
       .eq("id", id);
       
+    if (error) { alert("The resource could not be rejected. Please try again."); setActionLoading(false); return; }
     setQueue(q => q.filter(item => item.id !== id));
     setRejectingId(null);
     setRejectReason("");

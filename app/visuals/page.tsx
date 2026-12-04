@@ -1,13 +1,13 @@
-import Link from "next/link";
 import VisualsClient from "./VisualsClient";
 import { pageMetadata } from "@/lib/seo";
-import { SUBJECT_PAGES } from "@/lib/subjects";
+import { searchLibrary, searchParameters } from "@/lib/library";
+import { Suspense } from "react";
 
 type Props = { searchParams: Promise<Record<string, string | string[] | undefined>> };
 
 export async function generateMetadata({ searchParams }: Props) {
   const params = await searchParams;
-  const filters = ["q", "content", "sort", "grade", "subject", "type", "syllabus", "medium", "page"];
+  const filters = ["q", "content", "sort", "grade", "subject", "type", "syllabus", "medium", "page", "creator"];
   return pageMetadata({
     title: "Educational Visual Library: Diagrams & Mind Maps",
     description: "Browse educational diagrams, mind maps, graphs and illustrations. Search LearnPik by subject, grade, syllabus, resource type and language.",
@@ -16,17 +16,20 @@ export async function generateMetadata({ searchParams }: Props) {
   });
 }
 
-export default function VisualsPage() {
+export default async function VisualsPage({ searchParams }: Props) {
+  const params = searchParameters(await searchParams);
+  // Invalid page parameters recover to the first page in the public UI.
+  if (!/^[1-9]\d{0,5}$/.test(params.get("page") || "1")) params.delete("page");
+  if (params.has("creator") && !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(params.get("creator") || "")) params.delete("creator");
+  const data = await searchLibrary(params);
   return (
-    <>
-      <section className="max-w-7xl mx-auto w-full px-4 sm:px-6 pt-12">
-        <h1 className="text-3xl md:text-4xl font-black text-brand mb-3">Educational diagrams, mind maps and study visuals</h1>
-        <p className="text-brand-muted mb-5">Find visual resources for lessons and revision. Browse a subject or use the filters below.</p>
-        <nav aria-label="Browse subjects" className="flex flex-wrap gap-3">
-          {SUBJECT_PAGES.map((subject) => <Link key={subject.slug} className="underline font-semibold" href={`/category/${subject.slug}`}>{subject.name}</Link>)}
-        </nav>
+    <div className="site-container">
+      <section className="page-intro">
+        <p className="eyebrow">The LearnPik library</p>
+        <h1>Find a clearer explanation.</h1>
+        <p>Diagrams, mind maps and illustrations for your next lesson or revision session.</p>
       </section>
-      <VisualsClient />
-    </>
+      <Suspense fallback={<p className="notice">Loading your library…</p>}><VisualsClient key={params.toString()} initialData={data} /></Suspense>
+    </div>
   );
 }

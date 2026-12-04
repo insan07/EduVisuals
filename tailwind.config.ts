@@ -18,11 +18,11 @@ const config: Config = {
           text: '#92400E',
         },
         brand: {
-          DEFAULT: '#002D30',
-          muted: '#073238',
-          faint: '#849F9F', // Muted grayish-mint for secondary text
+          DEFAULT: '#193e2e',
+          muted: '#53685e',
+          faint: '#60756b',
           accent: '#6EE7B7', // Pastel mint for special highlights
-          surface: '#F2FAFA',
+          surface: '#f7f9f8',
           card: '#FFFFFF',
           hover: '#E0F4F2',
           border: 'rgba(0, 45, 48, 0.12)', // Subtle dark border based on DEFAULT
