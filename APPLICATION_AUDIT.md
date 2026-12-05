@@ -1,14 +1,17 @@
-# LearnPik application audit and redesign
+# LearnPik application audit
 
 Audit date: 4 December 2026. Branch: `improve/application-audit-ui`.
 
+UI restoration: 5 December 2026. At the owner’s request, the previous design from commit `30e519d` is restored. The audit’s backend, security, search, download and migration work is retained; the redesign is no longer the current interface.
+
 ## Outcome
 
-The public library and account workspace have been redesigned around real educational content: consistent green and neutral colours, readable typography, visible resource titles, useful previews, accessible controls and a straightforward navigation system. The rotating headline, decorative 3D hero, fake social links, mock billing views and simulated successful actions have been removed from these flows.
-
+The site uses its pre-audit visual design: the original home hero, typography, colours, navigation, cards, library, account and contributor layouts. Functional backports preserve verified authentication, authenticated downloads, safe redirects, checked settings writes, CSV escaping and honest contact handling.
 The branch includes application fixes, a tested database hardening migration and repeatable checks. It does **not** change the production database or make paid originals private. Do not merge and release the new download flow before migration `004_account_search_download_hardening.sql` has been applied and checked in staging.
 
 ## Findings and solutions
+
+The table records the 4 December audit. Following the 5 December UI restoration, its backend/security solutions remain; redesign-only layout, accessibility and workspace interface changes are superseded by the original UI. Do not interpret the historical UI entries as claims that the rejected redesign is still installed.
 
 | Priority | Finding in the supplied application | Solution and status |
 | --- | --- | --- |
@@ -36,16 +39,13 @@ The branch includes application fixes, a tested database hardening migration and
 
 These are findings from the checked-in application and migrations. They are not proof that every historical SQL script is currently installed in the live Supabase project, or that any vulnerability has been exploited.
 
-## UI changes
+## Current UI
 
-- A stable header and compact footer, with consistent links and mobile/tablet navigation.
-- An educational specimen illustration in the homepage hero, labelled as a simplified example. It is code-rendered SVG, not a generated photograph or a fabricated library item.
-- Real published resources on the homepage and library pages. Missing service configuration shows an unavailable state; it does not fabricate resources or counts.
-- Consistent resource cards with fixed preview space, readable titles, level/language metadata and named save/download controls.
-- A library sidebar on desktop, expandable filters on mobile, explicit active-filter chips and actual page navigation.
-- A simpler account workspace with real counts, collections, download history and settings; compact account navigation on mobile.
-- New contributor, about, contact, access and guidelines pages that use plain descriptions of available functionality.
-- A shared font and contrast system across retained creator/staff tools. Those larger tools still retain some legacy layout and typing debt; they were not all rewritten.
+- The previous design is restored from commit `30e519d`, before the rejected redesign.
+- Original home, library, contributor, collection, account, auth, pricing, contact and footer layouts are used.
+- New redesign-only components and styles have been removed.
+- Backend fixes and migration 004 remain. Verified authentication and API-approved downloads are backported into the previous UI.
+- The browser checks recorded below refer to the audit implementation before the owner requested its visual rollback. Current restoration is checked against the previous source design and revalidated with build/HTTP checks.
 
 ## Route and flow coverage
 

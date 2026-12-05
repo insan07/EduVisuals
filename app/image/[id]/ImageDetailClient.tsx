@@ -59,10 +59,10 @@ export default function ImageDetailClient({ id: currentId, initialVisual }: Page
   const [creator, setCreator] = useState<any>(null);
   const [creatorRating, setCreatorRating] = useState<number>(0);
   const [creatorTotalRatings, setCreatorTotalRatings] = useState<number>(0);
-  
+
   const [userState, setUserState] = useState<"guest" | "free" | "premium">("guest");
   const [currentUser, setCurrentUser] = useState<{ id: string; role: string } | null>(null);
-  
+
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
   const [editTitle, setEditTitle] = useState(initialVisual?.title || "");
   const [editDescription, setEditDescription] = useState(initialVisual?.description || "");
@@ -75,12 +75,12 @@ export default function ImageDetailClient({ id: currentId, initialVisual }: Page
   const [editTagInput, setEditTagInput] = useState("");
   const [editIsPremium, setEditIsPremium] = useState(false);
   const [isSavingEdit, setIsSavingEdit] = useState(false);
-  
+
   // Report Modal State
   const [isReportModalOpen, setIsReportModalOpen] = useState(false);
   const [reportReason, setReportReason] = useState("");
   const [reportDetails, setReportDetails] = useState("");
-  
+
   const [isLiked, setIsLiked] = useState(false);
   const [copyStatus, setCopyStatus] = useState("Copy Link");
   const [showToast, setShowToast] = useState(false);
@@ -89,13 +89,13 @@ export default function ImageDetailClient({ id: currentId, initialVisual }: Page
   const [isDropdownOpen, setIsDropdownOpen] = useState(false);
   const [isDownloadDropdownOpen, setIsDownloadDropdownOpen] = useState(false);
   const [isMoreDropdownOpen, setIsMoreDropdownOpen] = useState(false);
-  
+
   const [relatedVisuals, setRelatedVisuals] = useState<any[]>([]);
   const [currentImageIndex, setCurrentImageIndex] = useState(0);
 
   const [isFollowing, setIsFollowing] = useState(false);
   const [isFollowLoading, setIsFollowLoading] = useState(false);
-  
+
   const [isRatingModalOpen, setIsRatingModalOpen] = useState(false);
   const [userRating, setUserRating] = useState(0);
   const [hoveredStar, setHoveredStar] = useState(0);
@@ -150,7 +150,7 @@ export default function ImageDetailClient({ id: currentId, initialVisual }: Page
       // 3. Authorization check for unpublished or unapproved
       const isOwner = userId === image.uploaded_by;
       const isAdminOrModerator = userRole === "admin" || userRole === "moderator" || userRole === "team_creator";
-      
+
       if (!image.is_published || image.status !== "approved") {
         if (!isOwner && !isAdminOrModerator) {
           setIsNotFound(true);
@@ -166,7 +166,7 @@ export default function ImageDetailClient({ id: currentId, initialVisual }: Page
       const type = tags.find((t: any) => t.tag_type === "type")?.tag || "Diagram";
       const syllabus = tags.find((t: any) => t.tag_type === "syllabus")?.tag || "";
       const medium = tags.find((t: any) => t.tag_type === "medium")?.tag || "";
-      
+
       const mappedImage = {
         ...image,
         subject,
@@ -192,10 +192,10 @@ export default function ImageDetailClient({ id: currentId, initialVisual }: Page
           .select("display_name, highest_qualification, short_bio, portfolio_url, profiles(avatar_url)")
           .eq("id", mappedImage.uploaded_by)
           .maybeSingle();
-        
+
         if (uploader) {
-          creatorProfile = { 
-            ...uploader, 
+          creatorProfile = {
+            ...uploader,
             id: mappedImage.uploaded_by,
             avatar_url: uploader.profiles ? (uploader.profiles as any).avatar_url : null
           };
@@ -206,9 +206,9 @@ export default function ImageDetailClient({ id: currentId, initialVisual }: Page
             .select("full_name, avatar_url")
             .eq("id", mappedImage.uploaded_by)
             .maybeSingle();
-            
-          creatorProfile = { 
-            display_name: prof?.full_name || "Learnpik Creator", 
+
+          creatorProfile = {
+            display_name: prof?.full_name || "Learnpik Creator",
             id: mappedImage.uploaded_by,
             avatar_url: prof?.avatar_url
           };
@@ -258,16 +258,16 @@ export default function ImageDetailClient({ id: currentId, initialVisual }: Page
       try {
         const key = "recently_seen_visuals";
         let recentViews = JSON.parse(localStorage.getItem(key) || "[]");
-        
+
         // Convert old array of strings to array of objects if needed
         if (recentViews.length > 0 && typeof recentViews[0] === 'string') {
            recentViews = recentViews.map((id: string) => ({ id, viewedAt: new Date().toISOString() }));
         }
-        
+
         // Remove if already exists, then push to front
         recentViews = recentViews.filter((item: any) => item.id !== currentId);
         recentViews.unshift({ id: currentId, viewedAt: new Date().toISOString() });
-        
+
         // Keep max 20 items
         if (recentViews.length > 20) recentViews = recentViews.slice(0, 20);
         localStorage.setItem(key, JSON.stringify(recentViews));
@@ -308,9 +308,9 @@ export default function ImageDetailClient({ id: currentId, initialVisual }: Page
           .delete()
           .eq("follower_id", currentUser.id)
           .eq("following_id", creator.id);
-          
+
         if (error) throw error;
-        
+
         setIsFollowing(false);
       } else {
         // Follow
@@ -320,9 +320,9 @@ export default function ImageDetailClient({ id: currentId, initialVisual }: Page
             follower_id: currentUser.id,
             following_id: creator.id
           });
-          
+
         if (error) throw error;
-        
+
         setIsFollowing(true);
       }
     } catch (err: any) {
@@ -386,13 +386,13 @@ export default function ImageDetailClient({ id: currentId, initialVisual }: Page
     setEditTitle(visual.title || "");
     setEditDescription(visual.description || "");
     setEditIsPremium(visual.is_premium || false);
-    
+
     setEditGrade(visual.grade || "");
     setEditSubject(visual.subject || "");
     setEditType(visual.type || "");
     setEditSyllabus(visual.syllabus || "");
     setEditMedium(visual.medium || "");
-    
+
     const tags = visual.customTags || [];
     setEditTags(tags);
     setIsEditModalOpen(true);
@@ -407,8 +407,8 @@ export default function ImageDetailClient({ id: currentId, initialVisual }: Page
       // 1. Update images table
       const { error: updateError } = await supabase
         .from("images")
-        .update({ 
-          title: editTitle, 
+        .update({
+          title: editTitle,
           description: editDescription,
           is_premium: editIsPremium
         })
@@ -421,7 +421,7 @@ export default function ImageDetailClient({ id: currentId, initialVisual }: Page
         .from("image_tags")
         .delete()
         .eq("image_id", visual.id);
-        
+
       if (deleteError) throw deleteError;
 
       // 3. Insert new tags
@@ -431,7 +431,7 @@ export default function ImageDetailClient({ id: currentId, initialVisual }: Page
       if (editType) newTags.push({ image_id: visual.id, tag_type: "type", tag: editType });
       if (editSyllabus) newTags.push({ image_id: visual.id, tag_type: "syllabus", tag: editSyllabus });
       if (editMedium) newTags.push({ image_id: visual.id, tag_type: "medium", tag: editMedium });
-      
+
       editTags.forEach(tag => {
         if (tag) newTags.push({ image_id: visual.id, tag_type: "custom", tag });
       });
@@ -442,11 +442,11 @@ export default function ImageDetailClient({ id: currentId, initialVisual }: Page
           .insert(newTags);
         if (insertError) throw insertError;
       }
-      
+
       // Update local state
-      setVisual({ 
-        ...visual, 
-        title: editTitle, 
+      setVisual({
+        ...visual,
+        title: editTitle,
         description: editDescription,
         is_premium: editIsPremium,
         grade: editGrade,
@@ -537,12 +537,73 @@ export default function ImageDetailClient({ id: currentId, initialVisual }: Page
     ...(visual.customTags || []),
   ].filter(Boolean);
 
-  const RelatedCard = ({ item }: { item: any }) => <VisualCard visual={item} onSave={() => collectionModal.open(item.id, item.title)} />;
+  const RelatedCard = ({ item }: { item: any }) => (
+    <Link
+      href={`/image/${item.id}`}
+      className="group block relative w-full rounded-2xl overflow-hidden cursor-pointer"
+      style={{ background: "linear-gradient(135deg, #e8f5f6, #d0ecee)" }}
+    >
+      {item.thumbnailUrl || item.file_url ? (
+        <img
+          src={item.thumbnailUrl || item.file_url}
+          alt={item.title}
+          onContextMenu={(e) => e.preventDefault()}
+          onDragStart={(e) => e.preventDefault()}
+          draggable={false}
+          className="w-full h-auto max-h-[300px] sm:max-h-[400px] block object-cover object-top"
+        />
+      ) : (
+        <div className="w-full aspect-video flex items-center justify-center">
+          <FileImage size={40} style={{ color: "rgba(7,50,56,0.25)" }} />
+        </div>
+      )}
+
+      {item.isPremium && (
+        <div className="absolute top-3 left-3 bg-gradient-to-br from-amber-400 to-amber-600 text-white rounded-md px-2 py-1 text-xs font-bold flex items-center gap-1 z-10 shadow-sm">
+          <Crown size={12} /> Premium
+        </div>
+      )}
+
+      {/* Overlay (Hover only, hidden on mobile) */}
+      <div className="absolute inset-0 z-0 pointer-events-none opacity-0 md:group-hover:opacity-100 transition-opacity duration-300 hidden md:flex flex-col justify-between bg-black/40">
+        <div className="relative z-10 flex justify-end p-3 pointer-events-auto">
+          <div className="flex gap-2">
+            <button
+              onClick={(e) => { e.preventDefault(); collectionModal.open(item.id, item.title); }}
+              className="bg-white/90 hover:bg-white text-gray-700 p-2 rounded-lg backdrop-blur-sm transition-colors shadow-sm"
+            >
+              <Heart size={16} fill="none" stroke="currentColor" />
+            </button>
+            <button className="bg-white/90 hover:bg-white text-gray-700 p-2 rounded-lg backdrop-blur-sm transition-colors shadow-sm flex items-center justify-center">
+              <Download size={16} />
+            </button>
+          </div>
+        </div>
+        <div className="relative z-10 p-4 pointer-events-auto mt-auto">
+          <h3 className="text-white font-medium text-sm sm:text-base line-clamp-2 mb-2 leading-tight drop-shadow-[0_2px_4px_rgba(0,0,0,0.8)]">
+            {item.title}
+          </h3>
+          <div className="flex flex-wrap gap-2">
+            {item.subject && (
+              <span className="bg-black/30 backdrop-blur-md border border-white/20 text-white px-2 py-1 rounded text-[10px] sm:text-xs font-medium">
+                {item.subject}
+              </span>
+            )}
+            {item.grade && (
+              <span className="bg-black/30 backdrop-blur-md border border-white/20 text-white px-2 py-1 rounded text-[10px] sm:text-xs font-medium">
+                {item.grade}
+              </span>
+            )}
+          </div>
+        </div>
+      </div>
+    </Link>
+  );
 
   const renderActionButtons = (className: string) => (
     <div className={`flex items-center gap-2 shrink-0 ${className}`}>
       {/* Save Button */}
-      <button 
+      <button
         onClick={() => collectionModal.open(visual.id, visual.title)}
         className="p-1 sm:p-2 text-gray-400 hover:text-brand transition-colors"
         title="Save Visual"
@@ -552,7 +613,7 @@ export default function ImageDetailClient({ id: currentId, initialVisual }: Page
 
       {/* Share Button (opens dropdown) */}
       <div className="relative">
-        <button 
+        <button
           onClick={() => setIsDropdownOpen(!isDropdownOpen)}
           onBlur={() => setTimeout(() => setIsDropdownOpen(false), 200)}
           className="p-1 sm:p-2 text-gray-400 hover:text-brand transition-colors"
@@ -562,13 +623,13 @@ export default function ImageDetailClient({ id: currentId, initialVisual }: Page
         </button>
         {isDropdownOpen && (
           <div className="absolute right-0 sm:left-0 sm:right-auto top-full mt-2 w-48 bg-white border border-brand-border rounded-xl shadow-lg z-30 py-2 flex flex-col overflow-hidden animate-in fade-in slide-in-from-top-2 duration-150">
-            <button 
+            <button
               onClick={() => { handleCopyLink(); setIsDropdownOpen(false); }}
               className="flex items-center gap-2 px-4 py-2 text-xs font-semibold text-brand hover:bg-[#f3f3f3] transition-colors w-full text-left"
             >
               <Copy className="w-3.5 h-3.5" /> Copy Link
             </button>
-            <a 
+            <a
               href={`https://api.whatsapp.com/send?text=${encodeURIComponent(
                 `Check out this educational visual aid: ${visual.title} - ${absoluteUrl(`/image/${visual.id}`)}`
               )}`}
@@ -577,7 +638,7 @@ export default function ImageDetailClient({ id: currentId, initialVisual }: Page
             >
               <MessageCircle className="w-3.5 h-3.5" /> Share on WhatsApp
             </a>
-            <a 
+            <a
               href={`https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(
                 absoluteUrl(`/image/${visual.id}`)
               )}`}
@@ -592,7 +653,7 @@ export default function ImageDetailClient({ id: currentId, initialVisual }: Page
 
       {/* More Actions Dropdown */}
       <div className="relative">
-        <button 
+        <button
           onClick={() => setIsMoreDropdownOpen(!isMoreDropdownOpen)}
           onBlur={() => setTimeout(() => setIsMoreDropdownOpen(false), 200)}
           className="p-1 sm:p-2 text-gray-400 hover:text-brand transition-colors"
@@ -604,13 +665,13 @@ export default function ImageDetailClient({ id: currentId, initialVisual }: Page
           <div className="absolute right-0 sm:left-0 sm:right-auto top-full mt-2 w-48 bg-white border border-brand-border rounded-xl shadow-lg z-30 py-2 flex flex-col overflow-hidden animate-in fade-in slide-in-from-top-2 duration-150">
             {currentUser && (currentUser.id === visual.uploaded_by || currentUser.role === 'admin' || currentUser.role === 'moderator') ? (
               <>
-                <button 
+                <button
                   onClick={() => { openEditModal(); setIsMoreDropdownOpen(false); }}
                   className="flex items-center gap-2 px-4 py-2 text-xs font-semibold text-brand hover:bg-[#f3f3f3] transition-colors w-full text-left"
                 >
                   <Edit2 className="w-3.5 h-3.5" /> Edit Visual
                 </button>
-                <button 
+                <button
                   onClick={() => { handleDeleteVisual(); setIsMoreDropdownOpen(false); }}
                   className="flex items-center gap-2 px-4 py-2 text-xs font-semibold text-red-500 hover:bg-red-50 transition-colors w-full text-left"
                 >
@@ -618,7 +679,7 @@ export default function ImageDetailClient({ id: currentId, initialVisual }: Page
                 </button>
               </>
             ) : (
-              <button 
+              <button
                 onClick={() => { setIsReportModalOpen(true); setIsMoreDropdownOpen(false); }}
                 className="flex items-center gap-2 px-4 py-2 text-xs font-semibold text-red-500 hover:bg-red-50 transition-colors w-full text-left"
               >
@@ -632,20 +693,20 @@ export default function ImageDetailClient({ id: currentId, initialVisual }: Page
   );
 
   return (
-    <div className="visual-detail flex flex-col min-h-screen bg-brand-surface text-brand pb-20 md:pb-12 overflow-x-hidden">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-8 md:pt-10 pb-6 flex-1 flex flex-col w-full min-w-0">
+    <div className="flex flex-col min-h-screen bg-brand-surface text-brand pb-20 md:pb-12 overflow-x-hidden">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-20 md:pt-24 pb-6 flex-1 flex flex-col w-full min-w-0">
 
         {/* Dynamic Two-Column Layout */}
         <div className="grid grid-cols-1 lg:grid-cols-10 gap-8 mb-8 md:mb-10 items-start">
-          
+
           {/* ================= LEFT COLUMN: IMAGE PREVIEW (60%) ================= */}
           <div className="lg:col-span-6 flex flex-col gap-4 min-w-0">
-            
+
             {/* Image Box */}
             <div className="group relative w-full bg-[#f8f9fa] rounded-2xl overflow-hidden flex items-center justify-center border border-brand-border shadow-sm select-none p-0 md:p-4 h-[300px] sm:h-[400px] lg:h-[500px] xl:h-[600px]">
-              
+
               {/* Overlay blocking drag and right click */}
-              <div 
+              <div
                 className="absolute inset-0 bg-transparent z-20 cursor-zoom-in"
                 onContextMenu={(e) => e.preventDefault()}
               />
@@ -672,13 +733,13 @@ export default function ImageDetailClient({ id: currentId, initialVisual }: Page
                 return (
                   <>
                     {currentImgUrl ? (
-                      <img 
-                        src={currentImgUrl} 
+                      <img
+                        src={currentImgUrl}
                         alt={visual.alt_text || visual.title}
                         onContextMenu={(e) => e.preventDefault()}
                         onDragStart={(e) => e.preventDefault()}
-                        draggable={false} 
-                        className="w-full h-full object-contain pointer-events-none drop-shadow-md rounded-2xl md:rounded-none" 
+                        draggable={false}
+                        className="w-full h-full object-contain pointer-events-none drop-shadow-md rounded-2xl md:rounded-none"
                         onError={(e) => {
                           const target = e.currentTarget;
                           if (target.src !== visual.file_url && visual.file_url) {
@@ -739,7 +800,7 @@ export default function ImageDetailClient({ id: currentId, initialVisual }: Page
 
             {/* Stats and Tags Row */}
             <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4 mt-1">
-              
+
               {/* Tags (Hidden on mobile) */}
               <div className="hidden sm:flex flex-wrap gap-2 md:gap-2.5">
                 {tags.map((tag, idx) => (
@@ -755,7 +816,7 @@ export default function ImageDetailClient({ id: currentId, initialVisual }: Page
 
               {/* Mobile Actions and Stats */}
               <div className="flex items-center justify-between sm:justify-end w-full sm:w-auto gap-4">
-                
+
                 {/* Stats */}
                 <div className="flex items-center gap-4 shrink-0 py-1">
                   <div className="flex items-center gap-1.5 text-xs font-semibold text-brand-faint" title="Downloads">
@@ -777,11 +838,11 @@ export default function ImageDetailClient({ id: currentId, initialVisual }: Page
 
           {/* ================= RIGHT COLUMN: INFO + PANEL (40%) ================= */}
           <div className="lg:col-span-4 flex flex-col gap-6 min-w-0">
-            
+
             <div>
               {/* Actions & Download Row */}
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-4">
-              
+
               {/* Action Buttons Row (Hidden on mobile) */}
               {renderActionButtons("hidden sm:flex")}
 
@@ -789,10 +850,10 @@ export default function ImageDetailClient({ id: currentId, initialVisual }: Page
               <div className="w-full sm:w-auto sm:ml-auto relative">
                 {(() => {
                   const hasMultiple = (visual.additional_urls || []).length > 0;
-                  
+
                   if (visual.is_premium && userState !== "premium") {
                     return (
-                      <button 
+                      <button
                         onClick={() => setShowUpsell(true)}
                         className="w-full bg-gradient-to-r from-amber-400 to-amber-600 hover:from-amber-500 hover:to-amber-700 text-white font-extrabold text-sm py-2.5 px-4 rounded-xl transition-all shadow-md flex items-center justify-center gap-2 hover:-translate-y-0.5"
                       >
@@ -804,7 +865,7 @@ export default function ImageDetailClient({ id: currentId, initialVisual }: Page
 
                   if (!hasMultiple) {
                     return (
-                      <button 
+                      <button
                         onClick={() => handleDownloadClick("current")}
                         className="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-sm py-2.5 px-4 rounded-xl transition-all shadow-md flex items-center justify-center gap-2 hover:-translate-y-0.5"
                       >
@@ -816,7 +877,7 @@ export default function ImageDetailClient({ id: currentId, initialVisual }: Page
 
                   return (
                     <div className="flex w-full">
-                      <button 
+                      <button
                         onClick={() => handleDownloadClick("current")}
                         className="flex-1 bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-sm py-2.5 px-4 rounded-l-xl transition-all shadow-md flex items-center justify-center gap-2"
                       >
@@ -833,13 +894,13 @@ export default function ImageDetailClient({ id: currentId, initialVisual }: Page
 
                       {isDownloadDropdownOpen && (
                         <div className="absolute right-0 top-full mt-2 w-48 bg-white border border-brand-border rounded-xl shadow-lg z-30 py-2 flex flex-col overflow-hidden animate-in fade-in slide-in-from-top-2 duration-150">
-                          <button 
+                          <button
                             onMouseDown={(e) => { e.preventDefault(); handleDownloadClick("current"); setIsDownloadDropdownOpen(false); }}
                             className="flex items-center gap-2 px-4 py-2 text-xs font-semibold text-brand hover:bg-[#f3f3f3] transition-colors w-full text-left"
                           >
                             <FileImage className="w-3.5 h-3.5" /> Download Current Image
                           </button>
-                          <button 
+                          <button
                             onMouseDown={(e) => { e.preventDefault(); handleDownloadClick("all"); setIsDownloadDropdownOpen(false); }}
                             className="flex items-center gap-2 px-4 py-2 text-xs font-semibold text-brand hover:bg-[#f3f3f3] transition-colors w-full text-left"
                           >
@@ -855,7 +916,7 @@ export default function ImageDetailClient({ id: currentId, initialVisual }: Page
 
             {/* Main Title Area (Moved below buttons) */}
             <div className="w-full mb-6 mt-2">
-              <h1 className="text-2xl lg:text-3xl font-semibold tracking-tight text-brand leading-tight">
+              <h1 className="text-lg md:text-xl lg:text-2xl font-bold text-brand leading-tight">
                 {visual.title}
               </h1>
             </div>
@@ -872,20 +933,20 @@ export default function ImageDetailClient({ id: currentId, initialVisual }: Page
                     <X className="w-4 h-4" />
                   </button>
                 </div>
-                
+
                 <p className="text-xs text-amber-700 font-medium leading-relaxed">
                   This visual requires premium access. Contact us to discuss the available access options.
                 </p>
 
                 <div className="flex flex-col gap-2 mt-2">
-                  <Link 
+                  <Link
                     href="/pricing"
                     className="w-full bg-gradient-to-r from-amber-400 to-amber-600 hover:from-amber-500 hover:to-amber-700 text-white font-extrabold text-xs py-3 rounded-xl transition-all shadow-sm text-center"
                   >
                     Enquire about access
                   </Link>
                   {userState === "guest" && (
-                    <button 
+                    <button
                       onClick={() => { setShowUpsell(false); useAuthModal.getState().open("signin"); }}
                       className="w-full bg-white border border-amber-200 text-amber-700 hover:bg-amber-100 font-extrabold text-xs py-3 rounded-xl transition-all"
                     >
@@ -917,7 +978,7 @@ export default function ImageDetailClient({ id: currentId, initialVisual }: Page
               <p className="text-[11px] sm:text-xs text-brand-faint mb-2 font-medium">Tell others what you think about this image.</p>
               <div className="flex gap-1 sm:gap-1.5">
                 {[1, 2, 3, 4, 5].map((star) => (
-                  <button 
+                  <button
                     key={star}
                     onClick={() => {
                       if (!currentUser) {
@@ -931,12 +992,12 @@ export default function ImageDetailClient({ id: currentId, initialVisual }: Page
                     onMouseLeave={() => setHoverVisualRating(0)}
                     className="p-1 -ml-1 transition-transform hover:scale-110"
                   >
-                    <Star 
+                    <Star
                       className={`w-6 h-6 sm:w-7 sm:h-7 transition-colors ${
-                        star <= (hoverVisualRating || visualRating) 
-                          ? 'text-[#F59E0B] fill-current' 
+                        star <= (hoverVisualRating || visualRating)
+                          ? 'text-[#F59E0B] fill-current'
                           : 'text-gray-300'
-                      }`} 
+                      }`}
                       strokeWidth={star <= (hoverVisualRating || visualRating) ? 1 : 1.5}
                     />
                   </button>
@@ -963,7 +1024,7 @@ export default function ImageDetailClient({ id: currentId, initialVisual }: Page
                       creator.display_name?.charAt(0).toUpperCase()
                     )}
                   </div>
-                  
+
                   {/* Name & Badge */}
                   <div className="flex flex-col justify-center">
                     <Link href={`/creator/${creator.id}`} className="flex items-center gap-1.5 hover:opacity-80 transition-opacity">
@@ -987,15 +1048,15 @@ export default function ImageDetailClient({ id: currentId, initialVisual }: Page
                     </div>
                   </div>
                 </div>
-                
+
                 {/* Follow Button */}
                 {(!currentUser || currentUser.id !== creator.id) && creator.id !== "official" && (
-                  <button 
+                  <button
                     onClick={handleFollow}
                     disabled={isFollowLoading}
                     className={`font-bold uppercase text-[10px] sm:text-[11px] px-4 sm:px-5 py-1.5 sm:py-2 rounded-full transition-all shrink-0 tracking-wide border ${
-                      isFollowing 
-                        ? "bg-brand/10 text-brand border-brand/20 hover:bg-brand/20" 
+                      isFollowing
+                        ? "bg-brand/10 text-brand border-brand/20 hover:bg-brand/20"
                         : "bg-brand text-white border-brand hover:bg-brand/90 shadow-sm hover:shadow-md hover:-translate-y-0.5"
                     } ${isFollowLoading ? "opacity-50 cursor-not-allowed" : ""}`}
                   >
@@ -1027,7 +1088,7 @@ export default function ImageDetailClient({ id: currentId, initialVisual }: Page
         <hr className="border-brand-border mb-6 md:mb-8" />
 
         <div className="flex flex-col gap-8 mb-4">
-          
+
           {/* Section 1: Related Visuals */}
           {relatedVisuals.length > 0 && (
             <div>
@@ -1052,7 +1113,7 @@ export default function ImageDetailClient({ id: currentId, initialVisual }: Page
       <div className="fixed bottom-0 left-0 right-0 z-40 bg-white border-t border-brand-border p-3 flex items-center justify-center gap-3 shadow-[0_-4px_16px_rgba(0,57,60,0.06)] md:hidden">
 
         {userState === "guest" && (
-          <button 
+          <button
             onClick={() => handleDownloadClick("current")}
             className="flex items-center gap-1.5 bg-brand text-white font-extrabold text-xs px-5 py-2.5 rounded-xl shadow-sm"
           >
@@ -1062,7 +1123,7 @@ export default function ImageDetailClient({ id: currentId, initialVisual }: Page
         )}
 
         {userState === "free" && (
-          <button 
+          <button
             onClick={() => handleDownloadClick("current")}
             className="flex items-center gap-1.5 bg-white border border-brand-border text-brand font-extrabold text-xs px-5 py-2.5 rounded-xl"
           >
@@ -1072,7 +1133,7 @@ export default function ImageDetailClient({ id: currentId, initialVisual }: Page
         )}
 
         {userState === "premium" && (
-          <button 
+          <button
             onClick={() => handleDownloadClick("current")}
             className="flex items-center gap-1.5 bg-brand text-white font-extrabold text-xs px-5 py-2.5 rounded-xl shadow-sm"
           >
@@ -1110,22 +1171,22 @@ export default function ImageDetailClient({ id: currentId, initialVisual }: Page
       {isReportModalOpen && (
         <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/60 backdrop-blur-sm p-4">
           <div className="bg-white rounded-xl shadow-2xl w-full max-w-lg overflow-hidden relative">
-            <button 
+            <button
               onClick={() => setIsReportModalOpen(false)}
               className="absolute top-4 right-4 text-gray-400 hover:text-gray-600 transition-colors"
             >
               <X className="w-6 h-6" />
             </button>
-            
+
             <div className="p-8 text-center border-b border-gray-100">
               <h2 className="text-3xl font-black text-gray-900 mb-2">Report content</h2>
               <p className="text-gray-600 font-medium">Send your feedback and we'll use this information to improve.</p>
             </div>
-            
+
             <div className="p-8 space-y-6">
               <div>
                 <label className="block text-sm font-bold text-gray-800 mb-2">Why are you reporting this?</label>
-                <select 
+                <select
                   value={reportReason}
                   onChange={(e) => setReportReason(e.target.value)}
                   className="w-full border border-gray-300 rounded-md py-3 px-4 text-gray-700 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 appearance-none bg-white"
@@ -1139,10 +1200,10 @@ export default function ImageDetailClient({ id: currentId, initialVisual }: Page
                   <option value="other">Other issue</option>
                 </select>
               </div>
-              
+
               <div>
                 <label className="block text-sm font-bold text-gray-800 mb-2">Details (optional)</label>
-                <textarea 
+                <textarea
                   value={reportDetails}
                   onChange={(e) => setReportDetails(e.target.value)}
                   placeholder="Which issue have you found? Be as specific as possible."
@@ -1151,9 +1212,9 @@ export default function ImageDetailClient({ id: currentId, initialVisual }: Page
                 />
               </div>
             </div>
-            
+
             <div className="p-6 bg-gray-50/50 flex justify-end border-t border-gray-100">
-              <button 
+              <button
                 disabled={!reportReason}
                 onClick={() => {
                   const body = `Reason: ${reportReason}\n\nDetails:\n${reportDetails}\n\n---\nImage ID: ${visual.id}\nTitle: ${visual.title}`;
@@ -1176,7 +1237,7 @@ export default function ImageDetailClient({ id: currentId, initialVisual }: Page
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
           <div className="absolute inset-0 bg-brand/40 backdrop-blur-sm animate-in fade-in" onClick={() => setIsRatingModalOpen(false)} />
           <div className="bg-white rounded-3xl p-8 max-w-sm w-full shadow-2xl relative z-10 animate-in zoom-in-95 duration-200">
-            <button 
+            <button
               onClick={() => setIsRatingModalOpen(false)}
               className="absolute top-4 right-4 text-brand-faint hover:text-brand transition-colors bg-brand-surface rounded-full p-2"
             >
@@ -1191,7 +1252,7 @@ export default function ImageDetailClient({ id: currentId, initialVisual }: Page
                 {userRating > 0 ? "Update your rating for" : "How would you rate"} <span className="text-brand font-bold">{creator?.display_name}</span>?
               </p>
             </div>
-            
+
             <div className="flex items-center justify-center gap-2 mb-8">
               {[1, 2, 3, 4, 5].map((star) => (
                 <button
@@ -1201,12 +1262,12 @@ export default function ImageDetailClient({ id: currentId, initialVisual }: Page
                   onClick={() => handleRateSubmit(star)}
                   className="p-1 transition-transform hover:scale-110 focus:outline-none"
                 >
-                  <Star 
+                  <Star
                     className={`w-10 h-10 transition-colors ${
-                      (hoveredStar || userRating) >= star 
-                        ? 'text-amber-500 fill-amber-500 drop-shadow-sm' 
+                      (hoveredStar || userRating) >= star
+                        ? 'text-amber-500 fill-amber-500 drop-shadow-sm'
                         : 'text-gray-200 fill-gray-200'
-                    }`} 
+                    }`}
                   />
                 </button>
               ))}

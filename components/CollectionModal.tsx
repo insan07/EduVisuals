@@ -6,7 +6,6 @@ import { supabase, isSupabaseConfigured } from "@/lib/supabase";
 import { useCollectionModal } from "@/store/useCollectionModal";
 import { useAuthModal } from "@/store/useAuthModal";
 import { useRouter } from "next/navigation";
-import Dialog from "@/components/Dialog";
 
 export default function CollectionModal() {
   const { isOpen, visualIdToSave, visualTitle, close } = useCollectionModal();
@@ -43,9 +42,8 @@ export default function CollectionModal() {
     const { data: { session } } = await supabase.auth.getSession();
     if (!session) {
       close();
-      const visualId = visualIdToSave;
-      const title = visualTitle;
-      authModal.open("signin", undefined, () => { if (visualId) useCollectionModal.getState().open(visualId, title || undefined); });
+      const id = visualIdToSave; const title = visualTitle;
+      authModal.open("signin", undefined, () => { if (id) useCollectionModal.getState().open(id, title || undefined); });
       return;
     }
 
@@ -64,7 +62,7 @@ export default function CollectionModal() {
           .insert({ user_id: session.user.id, name: "Favorites" })
           .select()
           .single();
-          
+
         if (defaultCol) {
           setCollections([defaultCol]);
         }
@@ -77,13 +75,13 @@ export default function CollectionModal() {
 
   const handleSaveToCollection = async (collectionId: string) => {
     if (!visualIdToSave || !isSupabaseConfigured()) return;
-    
+
     setSavingTo(collectionId);
     setErrorMsg("");
     setSuccessMsg("");
 
     const { data: { session } } = await supabase.auth.getSession();
-    if (!session) { setErrorMsg("Your session has expired. Please sign in again."); setSavingTo(null); return; }
+    if (!session) { setErrorMsg("Your session expired. Please sign in again."); setSavingTo(null); return; }
 
     // Check if already saved
     const { data: existing } = await supabase
@@ -121,12 +119,12 @@ export default function CollectionModal() {
   const handleCreateCollection = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!newColName.trim() || !isSupabaseConfigured() || !visualIdToSave) return;
-    
+
     setIsCreating(true);
     setErrorMsg("");
 
     const { data: { session } } = await supabase.auth.getSession();
-    if (!session) { setErrorMsg("Your session has expired. Please sign in again."); setIsCreating(false); return; }
+    if (!session) { setErrorMsg("Your session expired. Please sign in again."); setIsCreating(false); return; }
 
     // 1. Create collection
     const { data: newCol, error: colError } = await supabase
@@ -163,7 +161,7 @@ export default function CollectionModal() {
         close();
       }, 1500);
     }
-    
+
     setNewColName("");
     setIsCreating(false);
   };
@@ -171,22 +169,21 @@ export default function CollectionModal() {
   if (!isOpen) return null;
 
   return (
-    <Dialog open={isOpen} onClose={close} titleId="collection-modal-title">
-      <div className="w-full">
-        
+    <div className="fixed inset-0 z-[100] flex items-center justify-center bg-brand/50 backdrop-blur-sm p-4">
+      <div className="bg-white w-full max-w-md rounded-2xl shadow-xl overflow-hidden animate-in fade-in zoom-in-95 duration-200">
+
         <div className="flex items-center justify-between p-5 border-b border-brand-border">
           <div>
-            <h2 id="collection-modal-title" className="text-lg font-semibold text-brand">Save to collection</h2>
+            <h2 className="text-lg font-black text-brand">Save to Collection</h2>
             {visualTitle && (
               <p className="text-xs text-brand-muted line-clamp-1 mt-0.5 max-w-[300px]">
                 {visualTitle}
               </p>
             )}
           </div>
-          <button 
+          <button
             onClick={close}
-            className="hidden"
-            aria-label="Close collection dialog"
+            className="text-brand-faint hover:text-brand transition-colors p-1"
           >
             <X size={20} />
           </button>
@@ -200,7 +197,7 @@ export default function CollectionModal() {
             </div>
           ) : (
             <div className="flex flex-col gap-6">
-              
+
               {/* Existing Collections */}
               <div>
                 <h3 className="text-xs font-bold text-brand-muted uppercase tracking-wider mb-3">
@@ -274,6 +271,6 @@ export default function CollectionModal() {
           )}
         </div>
       </div>
-    </Dialog>
+    </div>
   );
 }

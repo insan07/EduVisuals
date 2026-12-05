@@ -5,22 +5,22 @@ export const metadata = pageMetadata({ title: "Terms and Conditions", descriptio
 
 export default function TermsPage() {
   return (
-    <div className="min-h-screen bg-brand-surface pt-10 pb-16 px-4">
-      <div className="max-w-4xl mx-auto bg-white border border-brand-border rounded-lg p-7 md:p-10 text-brand">
-        <h1 className="text-3xl font-semibold tracking-tight mb-6">Terms and Conditions</h1>
+    <div className="min-h-screen bg-brand-surface pt-24 pb-16 px-4">
+      <div className="max-w-4xl mx-auto bg-white border border-brand-border rounded-3xl p-8 md:p-12 shadow-sm text-brand">
+        <h1 className="text-3xl font-black mb-6">Terms and Conditions</h1>
         <p className="text-sm text-brand-muted mb-8 font-medium">Last updated: 4 December 2026</p>
-        
+
         <div className="space-y-6 text-sm leading-relaxed font-medium">
           <section>
             <h2 className="text-xl font-bold mb-3">1. Introduction</h2>
             <p className="text-brand-muted">Welcome to Learnpik. By accessing our website, you agree to these terms and conditions. These terms govern your use of the platform, the download of visual assets, and the creation of an account.</p>
           </section>
-          
+
           <section>
             <h2 className="text-xl font-bold mb-3">2. Intellectual Property Rights</h2>
             <p className="text-brand-muted">All visual content, educational diagrams, mind maps, and text available on Learnpik are the intellectual property of Learnpik or its contributors. You may not claim ownership of any content downloaded from this site.</p>
           </section>
-          
+
           <section>
             <h2 className="text-xl font-bold mb-3">3. Use of Content</h2>
             <p className="text-brand-muted mb-2"><strong>Free Users:</strong> May download watermarked visuals for personal and educational use.</p>

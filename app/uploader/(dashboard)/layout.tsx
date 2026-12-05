@@ -27,21 +27,17 @@ export default function UploaderDashboardLayout({
 
   return (
     <div className="min-h-screen bg-brand-surface flex flex-col md:flex-row">
-      
+
       {/* Mobile Header */}
       <div className="md:hidden flex items-center justify-between bg-white border-b border-brand-border px-4 py-3 sticky top-0 z-40">
         <Link href="/" className="flex items-center gap-2 group">
-          <img 
-            src="/logo.png?v=4" 
-            alt="Learnpik" 
+          <img
+            src="/logo.png?v=4"
+            alt="Learnpik"
             className="h-7 w-auto object-contain"
           />
         </Link>
-        <button 
-          type="button"
-          aria-label={mobileMenuOpen ? "Close creator navigation" : "Open creator navigation"}
-          aria-expanded={mobileMenuOpen}
-          aria-controls="creator-sidebar"
+        <button
           onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
           className="p-2 text-brand hover:bg-[#f3f3f3] rounded-lg transition-colors"
         >
@@ -50,17 +46,17 @@ export default function UploaderDashboardLayout({
       </div>
 
       {/* Sidebar */}
-      <aside id="creator-sidebar" className={`
+      <aside className={`
         fixed inset-y-0 left-0 z-[60] w-64 bg-white border-r border-brand-border flex flex-col transition-transform duration-300 ease-in-out
         md:relative md:translate-x-0 md:z-auto
         ${mobileMenuOpen ? "translate-x-0" : "-translate-x-full"}
       `}>
         <div className="p-6 flex-1 flex flex-col">
-          
+
           <Link href="/" className="flex items-center gap-2 group mb-8">
-            <img 
-              src="/logo.png?v=4" 
-              alt="Learnpik" 
+            <img
+              src="/logo.png?v=4"
+              alt="Learnpik"
               className="h-7 md:h-8 w-auto object-contain transition-transform duration-300 group-hover:scale-105"
             />
           </Link>
@@ -96,7 +92,7 @@ export default function UploaderDashboardLayout({
           </nav>
 
           <div className="mt-auto pt-6 border-t border-brand-border flex flex-col gap-2">
-            <Link 
+            <Link
               href="/"
               className="flex items-center gap-3 px-4 py-3 font-semibold text-sm text-brand-faint hover:bg-[#f8f9fa] hover:text-brand transition-colors"
             >
@@ -109,16 +105,16 @@ export default function UploaderDashboardLayout({
 
       {/* Mobile Overlay */}
       {mobileMenuOpen && (
-        <div 
+        <div
           className="fixed inset-0 bg-black/20 z-50 md:hidden backdrop-blur-sm transition-opacity"
           onClick={() => setMobileMenuOpen(false)}
         />
       )}
 
       {/* Main Content */}
-      <section aria-label="Creator workspace" className="flex-1 w-full max-w-full overflow-x-hidden p-4 sm:p-6 md:p-10">
+      <main className="flex-1 w-full max-w-full overflow-x-hidden p-4 sm:p-6 md:p-10">
         {children}
-      </section>
+      </main>
     </div>
   );
 }
