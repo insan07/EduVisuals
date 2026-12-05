@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { createServer } from "node:http";
+import { createServer, request } from "node:http";
 import { spawn, spawnSync } from "node:child_process";
 import { once } from "node:events";
 import { fileURLToPath } from "node:url";
@@ -42,6 +42,21 @@ async function page(path, extraHeaders = {}) {
   const response = await fetch(`${base}${path}`, { redirect: "manual", headers: { "User-Agent": "Twitterbot/1.0", ...extraHeaders }, signal: AbortSignal.timeout(60000) });
   return { response, html: await response.text() };
 }
+// Native HTTP is required here: Node's fetch ignores a custom Host header.
+async function hostPage(path, host) {
+  return new Promise((resolve, reject) => {
+    const req = request(`${base}${path}`, { headers: { Host: host, "User-Agent": "Twitterbot/1.0" }, signal: AbortSignal.timeout(60000) }, async (res) => {
+      try {
+        const chunks = [];
+        for await (const chunk of res) chunks.push(chunk);
+        const response = new Response(Buffer.concat(chunks), { status: res.statusCode, headers: res.headers });
+        resolve({ response, html: await response.text() });
+      } catch (error) { reject(error); }
+    });
+    req.on("error", reject);
+    req.end();
+  });
+}
 
 try {
   await new Promise((resolve, reject) => {
@@ -52,22 +67,32 @@ try {
   });
   const home = await page("/");
   assert.equal(home.response.status, 200);
-  assert.equal(new URL(canonical(home.html)).href, "https://learnpik.com/");
+  assert.equal(new URL(canonical(home.html)).href, "https://www.learnpik.com/");
+  assert.match(home.html, /property="og:url" content="https:\/\/www\.learnpik\.com\/?"/);
+  assert.match(home.html, /property="og:image" content="https:\/\/www\.learnpik\.com\/social-preview"/);
+  assert.match(home.html, /name="twitter:image" content="https:\/\/www\.learnpik\.com\/social-preview"/);
+  const homeSchemas = [...home.html.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)].map((match) => JSON.parse(match[1]));
+  const organization = homeSchemas.flatMap((schema) => schema["@graph"] || []).find((item) => item["@type"] === "Organization");
+  const website = homeSchemas.flatMap((schema) => schema["@graph"] || []).find((item) => item["@type"] === "WebSite");
+  assert.equal(organization.url, "https://www.learnpik.com/");
+  assert.equal(organization.logo, "https://www.learnpik.com/logo.png");
+  assert.equal(website.url, "https://www.learnpik.com/");
+  assert.equal(website.publisher["@id"], "https://www.learnpik.com/#organization");
   assert.match(home.html, /name="google-site-verification" content="seo-verification-test"/);
   assert.match(home.html, /href="\/category\/biology"/);
   console.log("PASS: homepage metadata, verification and crawlable subject links");
 
   const library = await page("/visuals");
-  assert.equal(canonical(library.html), "https://learnpik.com/visuals");
+  assert.equal(canonical(library.html), "https://www.learnpik.com/visuals");
   assert.match(robots(library.html), /^index/);
   const filtered = await page("/visuals?q=cell");
   assert.match(robots(filtered.html), /noindex/);
-  assert.equal(canonical(filtered.html), "https://learnpik.com/visuals");
+  assert.equal(canonical(filtered.html), "https://www.learnpik.com/visuals");
   console.log("PASS: library indexing and duplicate search exclusion");
 
   const image = await page(`/image/${firstId}`);
   assert.equal(image.response.status, 200);
-  assert.equal(canonical(image.html), `https://learnpik.com/image/${firstId}`);
+  assert.equal(canonical(image.html), `https://www.learnpik.com/image/${firstId}`);
   assert.match(image.html, /<h1[^>]*>Plant Cell Structure Diagram<\/h1>/);
   assert.match(image.html, /alt="Labelled plant cell showing the nucleus and chloroplasts"/);
   const schemas = [...image.html.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)].map((match) => JSON.parse(match[1]));
@@ -94,6 +119,15 @@ try {
   const redirect = await page("/search?q=cell&grade=OL&grade=AL");
   assert.equal(redirect.response.status, 308);
   assert.equal(redirect.response.headers.get("location"), "/visuals?q=cell&grade=OL&grade=AL");
+  for (const path of ["/", "/category/biology?page=2", "/search?q=plant%20cell&grade=OL&grade=AL", "/sitemap.xml", "/robots.txt"]) {
+    const result = await hostPage(path, "learnpik.com");
+    assert.equal(result.response.status, 308);
+    assert.equal(new URL(result.response.headers.get("location")).href, `https://www.learnpik.com${path}`);
+  }
+  const primaryHost = await hostPage("/about", "www.learnpik.com");
+  assert.equal(primaryHost.response.status, 200, "The primary host must not redirect back to the bare domain");
+  assert.equal(canonical(primaryHost.html), "https://www.learnpik.com/about");
+  assert.equal((await hostPage("/about", "learnpikXcom")).response.status, 200, "Domain redirect must match the exact bare host");
   for (const path of ["/login", "/offline", "/auth/callback", "/update-password"]) assert.match(robots((await page(path)).html), /noindex/);
   for (const path of ["/uploader", "/collections/test", "/dashboard", "/admin", "/admin-queue"]) {
     const result = await page(path);
@@ -101,17 +135,20 @@ try {
     assert.match(result.response.headers.get("location"), /\/login\?return=/);
     assert.match(result.response.headers.get("x-robots-tag"), /noindex/);
   }
-  console.log("PASS: permanent legacy redirect and private page indexing rules");
+  console.log("PASS: permanent bare-domain and legacy redirects, primary host without loops and private page indexing rules");
 
   const sitemap = await page("/sitemap.xml");
   assert.equal(sitemap.response.status, 200);
   assert.equal((sitemap.html.match(/<image:image>/g) || []).length, 1001);
   assert.ok(fixture.state.sitemapBatches >= 2, "Sitemap must read past Supabase's first 1,000 rows");
-  assert.ok(sitemap.html.includes("https://learnpik.com/category/biology"));
-  assert.ok(!sitemap.html.includes("https://learnpik.com/category/chemistry"));
+  assert.ok(sitemap.html.includes("https://www.learnpik.com/category/biology"));
+  assert.ok(!sitemap.html.includes("https://www.learnpik.com/category/chemistry"));
+  const sitemapUrls = [...sitemap.html.matchAll(/<loc>([^<]+)<\/loc>/g)].map((match) => match[1]);
+  assert.ok(sitemapUrls.length > 1001);
+  assert.ok(sitemapUrls.every((url) => new URL(url).origin === "https://www.learnpik.com"));
   assert.ok(!sitemap.html.includes(draftId));
   const rules = await page("/robots.txt");
-  assert.match(rules.html, /Sitemap: https:\/\/learnpik\.com\/sitemap\.xml/);
+  assert.match(rules.html, /Sitemap: https:\/\/www\.learnpik\.com\/sitemap\.xml/);
   const social = await page("/social-preview");
   assert.equal(social.response.status, 200);
   assert.match(social.response.headers.get("content-type"), /image\/png/);
@@ -120,12 +157,12 @@ try {
   const creator = await page('/creator/' + creatorId);
   assert.equal(creator.response.status, 200);
   assert.match(creator.html, /Alex Perera/);
-  assert.equal(canonical(creator.html), 'https://learnpik.com/creator/' + creatorId);
+  assert.equal(canonical(creator.html), 'https://www.learnpik.com/creator/' + creatorId);
   assert.ok(!creator.html.includes('href="javascript:'));
   for (const path of ['/about', '/pricing', '/contact', '/privacy', '/terms', '/guidelines']) {
     const result = await page(path);
     assert.equal(result.response.status, 200);
-    assert.equal(canonical(result.html), 'https://learnpik.com' + path);
+    assert.equal(canonical(result.html), 'https://www.learnpik.com' + path);
     assert.ok(!result.html.includes('href="#"'));
   }
   console.log('PASS: contributor SEO, unsafe portfolio links and public page canonicals');

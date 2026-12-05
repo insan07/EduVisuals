@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 
-export const SITE_URL = "https://learnpik.com";
+export const SITE_URL = "https://www.learnpik.com";
 export const SITE_NAME = "LearnPik";
 export const SITE_TITLE = "Educational Diagrams, Mind Maps & Study Visuals";
 export const SITE_DESCRIPTION =

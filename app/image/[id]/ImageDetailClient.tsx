@@ -467,7 +467,7 @@ export default function ImageDetailClient({ id: currentId, initialVisual }: Page
 
   const handleCopyLink = () => {
     if (typeof window !== "undefined") {
-      navigator.clipboard.writeText(window.location.href);
+      navigator.clipboard.writeText(absoluteUrl(`/image/${visual.id}`));
       setCopyStatus("Copied!");
       setTimeout(() => setCopyStatus("Copy Link"), 2000);
       triggerToast("Link copied to clipboard!");
@@ -716,9 +716,9 @@ export default function ImageDetailClient({ id: currentId, initialVisual }: Page
                 <div className="absolute inset-0 z-10 opacity-[0.05] pointer-events-none flex flex-col justify-around select-none text-brand uppercase font-black text-center text-xs tracking-[0.2em] leading-none rotate-[-25deg]">
                   {Array.from({ length: 6 }).map((_, i) => (
                     <div key={i} className="flex justify-around gap-4 whitespace-nowrap">
-                      <span>Learnpik.com</span>
-                      <span>Learnpik.com</span>
-                      <span>Learnpik.com</span>
+                      <span>www.learnpik.com</span>
+                      <span>www.learnpik.com</span>
+                      <span>www.learnpik.com</span>
                     </div>
                   ))}
                 </div>

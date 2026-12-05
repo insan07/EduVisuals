@@ -25,7 +25,15 @@ const nextConfig: NextConfig = {
   },
   async redirects() {
     // Next.js forwards the original query string unless the destination replaces it.
-    return [{ source: "/search", destination: "/visuals", permanent: true }];
+    return [
+      {
+        source: "/:path*",
+        has: [{ type: "host", value: "learnpik\\.com" }],
+        destination: "https://www.learnpik.com/:path*",
+        permanent: true,
+      },
+      { source: "/search", destination: "/visuals", permanent: true },
+    ];
   },
   async headers() {
     return [

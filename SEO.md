@@ -6,10 +6,10 @@ For the `improve/application-audit-ui` branch, first follow the database and pre
 
 ## Deploy and connect Google
 
-1. Keep `learnpik.com` as the primary production domain. The live domain check on 4 December 2026 showed `www.learnpik.com` redirecting to `learnpik.com`, so canonical URLs use `https://learnpik.com`. In Vercel, prefer a permanent 301/308 domain redirect over the current temporary 307. If your preferred primary domain changes, update `SITE_URL` in `lib/seo.ts` too.
+1. Set `www.learnpik.com` as the primary production domain in Vercel. Canonical URLs use `https://www.learnpik.com`, defined by `SITE_URL` in `lib/seo.ts`. Redirect `learnpik.com` permanently (301/308) to `https://www.learnpik.com`, preserving paths and query parameters, and remove any reverse redirect from `www` to the bare domain to avoid a loop. `next.config.ts` also provides a host-specific 308 redirect for requests that reach the application; configure HTTPS and domain redirects in Vercel as well.
 2. Keep the existing Supabase URL and anonymous key configured in Vercel. Public resource pages and the sitemap query only approved, published visuals. Missing configuration produces no dynamic sitemap entries.
-3. Add a Domain property for `learnpik.com` in [Google Search Console](https://search.google.com/search-console/about), then verify ownership using Google's DNS TXT record. Alternatively, use a URL-prefix property and set `GOOGLE_SITE_VERIFICATION` in Vercel to the content value of Google's verification meta tag; redeploy before verifying.
-4. Deploy these changes, then submit `https://learnpik.com/sitemap.xml` in Search Console. Inspect the homepage, a populated subject page and a published visual with URL Inspection.
+3. Add a Domain property for `learnpik.com` (covers the bare domain and `www`) in [Google Search Console](https://search.google.com/search-console/about), then verify ownership using Google's DNS TXT record. Alternatively, use a URL-prefix property for `https://www.learnpik.com/` and set `GOOGLE_SITE_VERIFICATION` in Vercel to the content value of Google's verification meta tag; redeploy before verifying.
+4. Deploy these changes, then submit `https://www.learnpik.com/sitemap.xml` in Search Console. Inspect the homepage, a populated subject page and a published visual with URL Inspection. Confirm bare-domain requests redirect to `www` and `www` pages do not redirect back.
 5. Use Search Console's Page indexing, Performance and Core Web Vitals reports to find actual indexing, query and mobile performance issues. Recheck after Google recrawls the site; rankings and indexing are not guaranteed.
 
 ## Publish resources students can find
@@ -24,7 +24,7 @@ For the `improve/application-audit-ui` branch, first follow the database and pre
 
 ## Implementation and validation
 
-- Public pages have unique metadata, canonicals and social previews. Published visual content is present in server HTML.
+- Public pages have unique metadata, canonicals and social previews. Canonicals, Open Graph URLs, structured data, share links, sitemap entries and the robots sitemap URL use `https://www.learnpik.com`. Published visual content is present in server HTML.
 - Subject pages show real published resources with crawlable pagination. Empty subjects are `noindex`; unknown subjects and missing public visuals render not-found pages with `noindex`. Next.js can send HTTP 200 if the existing loading boundary has already started streaming; non-streamed not-found responses use HTTP 404.
 - Account, admin, uploader, saved collection and offline pages are `noindex`. This is an indexing instruction, not access control. Existing authentication and database policies still apply.
 - Draft links in admin/upload tools use `?preview=1`, which preserves client authorization checks without exposing draft metadata to search.

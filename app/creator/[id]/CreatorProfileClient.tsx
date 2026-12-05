@@ -7,6 +7,7 @@ import {  ArrowLeft, Award, BookOpen, User, Link as LinkIcon, Sparkles, Star, Us
 import { useAuthModal } from "@/store/useAuthModal";
 import VisualCard, { type Visual } from "@/components/VisualCard";
 import { PremiumLoader } from "@/components/PremiumLoader";
+import { absoluteUrl } from "@/lib/seo";
 
 export default function CreatorProfilePage({ params, initialCreator, initialVisuals = [] }: { params: Promise<{ id: string }>; initialCreator?: Record<string, unknown>; initialVisuals?: Visual[] }) {
   const resolvedParams = use(params);
@@ -387,7 +388,7 @@ export default function CreatorProfilePage({ params, initialCreator, initialVisu
                     title="Share Profile"
                     onClick={() => {
                       if (typeof window !== "undefined") {
-                        navigator.clipboard.writeText(window.location.href);
+                        navigator.clipboard.writeText(absoluteUrl(`/creator/${creatorId}`));
                         alert("Link copied to clipboard!");
                       }
                     }}

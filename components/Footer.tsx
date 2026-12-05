@@ -85,7 +85,7 @@ export default function Footer() {
         <div className="mt-8 flex flex-col sm:flex-row justify-between items-center gap-4 text-xs font-medium text-white/40">
           <div className="flex items-center gap-2">
             <Sparkles className="w-3.5 h-3.5 text-emerald-500/50" />
-            <p>&copy; {currentYear} Learnpik.com. All rights reserved.</p>
+            <p>&copy; {currentYear} www.learnpik.com. All rights reserved.</p>
           </div>
           <div className="flex items-center gap-4">
             <span>Made with precision for global education.</span>

@@ -1,5 +1,7 @@
 This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
 
+LearnPik's primary production URL is [https://www.learnpik.com](https://www.learnpik.com). See [SEO.md](SEO.md) for canonical URLs, bare-domain redirects and deployment configuration.
+
 ## Getting Started
 
 First, run the development server:

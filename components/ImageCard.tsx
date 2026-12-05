@@ -4,6 +4,7 @@ import React, { useState } from "react";
 import Link from "next/link";
 import { Heart, Download, Eye, Crown, Sparkles, Share2, Layers } from "lucide-react";
 import { cn, formatDownloadCount, getSubjectColor } from "@/lib/utils";
+import { absoluteUrl } from "@/lib/seo";
 
 interface ImageCardProps {
   id: string;
@@ -55,7 +56,7 @@ const ImageCardComponent: React.FC<ImageCardProps> = ({
     e.preventDefault();
     e.stopPropagation();
     if (typeof window !== "undefined") {
-      navigator.clipboard.writeText(`${window.location.origin}/image/${id}`);
+      navigator.clipboard.writeText(absoluteUrl(`/image/${id}`));
       alert("Link copied to clipboard!");
     }
   };
