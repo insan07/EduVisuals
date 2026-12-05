@@ -1,7 +1,5 @@
-import Link from "next/link";
 import VisualsClient from "./VisualsClient";
 import { pageMetadata } from "@/lib/seo";
-import { SUBJECT_PAGES } from "@/lib/subjects";
 
 type Props = { searchParams: Promise<Record<string, string | string[] | undefined>> };
 
@@ -19,13 +17,7 @@ export async function generateMetadata({ searchParams }: Props) {
 export default function VisualsPage() {
   return (
     <>
-      <section className="max-w-7xl mx-auto w-full px-4 sm:px-6 pt-12">
-        <h1 className="text-3xl md:text-4xl font-black text-brand mb-3">Educational diagrams, mind maps and study visuals</h1>
-        <p className="text-brand-muted mb-5">Find visual resources for lessons and revision. Browse a subject or use the filters below.</p>
-        <nav aria-label="Browse subjects" className="flex flex-wrap gap-3">
-          {SUBJECT_PAGES.map((subject) => <Link key={subject.slug} className="underline font-semibold" href={`/category/${subject.slug}`}>{subject.name}</Link>)}
-        </nav>
-      </section>
+      <h1 className="sr-only">Visual library</h1>
       <VisualsClient />
     </>
   );
